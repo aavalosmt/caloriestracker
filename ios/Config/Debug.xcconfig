@@ -1,0 +1,7 @@
+#include "Shared.xcconfig"
+
+// Debug apunta a Railway para que funcione en el iPhone sin más pasos.
+// Para usar tu servidor local, crea Config/Local.xcconfig (está en .gitignore) con:
+//   API_BASE_URL = http:/$()/localhost:3000
+// (en un iPhone físico usa la IP de tu Mac en lugar de localhost).
+#include? "Local.xcconfig"

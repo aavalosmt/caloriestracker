@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-29",
+  "metrics": {
+    "weight": 80,
+    "height": 175,
+    "age": 34,
+    "sex": "male",
+    "activityLevel": 1.375,
+    "estimatedRequirement": 2448
+  },
+  "entries": [
+    {
+      "id": 42,
+      "date": "2026-11-29",
+      "description": "Arroz blanco cocido",
+      "type": "ingest",
+      "catalogItemId": 7,
+      "serving": { "amount": 100, "unit": "g", "calories": 130, "protein": 2.7, "carbs": 28, "fat": 0.3 },
+      "quantity": 120,
+      "total": { "calories": 156, "protein": 3.2, "carbs": 33.6, "fat": 0.4 }
+    },
+    {
+      "id": 43,
+      "date": "2026-11-29",
+      "description": "Correr",
+      "type": "exercise",
+      "catalogItemId": null,
+      "serving": { "amount": 30, "unit": "min", "calories": 300, "protein": 0, "carbs": 0, "fat": 0 },
+      "quantity": 30,
+      "total": { "calories": 300, "protein": 0, "carbs": 0, "fat": 0 }
+    }
+  ],
+  "totals": { "ingest": 156, "exercise": 300, "net": -144, "protein": 3.2, "carbs": 33.6, "fat": 0.4 },
+  "requirement": 2448,
+  "balance": { "value": 2592, "status": "deficit" }
+}
