@@ -55,6 +55,12 @@ import Testing
 
 final class FakeEntries: EntriesRepository, @unchecked Sendable {
     var added: [EntryDraft] = []
+    var texts: [String] = []
+
+    func addFromText(_ text: String, on date: LocalDate) async throws -> [LogEntry] {
+        texts.append(text)
+        return []
+    }
 
     func add(_ draft: EntryDraft, on date: LocalDate) async throws -> LogEntry {
         added.append(draft)
@@ -76,6 +82,19 @@ final class FakeEntries: EntriesRepository, @unchecked Sendable {
             try await add(draft, on: LocalDate(year: 2026, month: 11, day: 29))
         }
         #expect(repo.added.isEmpty)
+    }
+
+    @Test func addFromTextValidatesAndTrims() async throws {
+        let repo = FakeEntries()
+        let useCase = AddEntriesFromTextUseCase(entries: repo)
+        let date = LocalDate(year: 2026, month: 11, day: 29)
+        await #expect(throws: AppError.validation(["Di o escribe qué comiste"])) { try await useCase("   ", on: date) }
+        await #expect(throws: AppError.validation(["El texto es demasiado largo"])) {
+            try await useCase(String(repeating: "a", count: 501), on: date)
+        }
+        #expect(repo.texts.isEmpty)
+        _ = try await useCase("  120 g de arroz ", on: date)
+        #expect(repo.texts == ["120 g de arroz"])
     }
 
     @Test func addEntryTrimsAndStripsExerciseMacros() async throws {

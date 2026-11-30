@@ -8,7 +8,25 @@ import Presentation
 enum DemoData {
     static func dependencies() -> AppDependencies {
         let store = DemoStore()
-        return AppDependencies(sessions: store, days: store, entries: store, catalog: store)
+        return AppDependencies(sessions: store, days: store, entries: store, catalog: store, speech: DemoSpeech())
+    }
+}
+
+/// Dictado falso: va "escribiendo" una frase y termina.
+private struct DemoSpeech: SpeechTranscriber {
+    func requestAuthorization() async -> Bool { true }
+    func transcribe(locale: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                for partial in ["120", "120 g", "120 g de arroz", "120 g de arroz blanco"] {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if Task.isCancelled { break }
+                    continuation.yield(partial)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 }
 
@@ -122,6 +140,26 @@ private actor DemoStore: SessionRepository, DaysRepository, EntriesRepository, C
 
     func delete(id: Int) async throws {
         entries.removeAll { $0.id == id }
+    }
+
+    /// Parser mínimo para la demo: "120 g de arroz blanco y 2 huevos". El servidor real usa un agente.
+    func addFromText(_ text: String, on date: LocalDate) async throws -> [LogEntry] {
+        try await Task.sleep(for: .milliseconds(600))
+        let pattern = /^\s*(\d+(?:[.,]\d+)?)\s*(gramos|gr|g|ml|piezas?)?\s*(?:de\s+)?(.+?)\s*$/
+        var drafts: [EntryDraft] = []
+        for part in text.components(separatedBy: CharacterSet(charactersIn: ",")).flatMap({ $0.components(separatedBy: " y ") }) {
+            guard let match = part.wholeMatch(of: pattern),
+                  let amount = Double(match.1.replacingOccurrences(of: ",", with: ".")),
+                  let food = catalog.first(where: { $0.kind == .ingest && (String(match.3).localizedStandardContains($0.name) || $0.name.localizedStandardContains(String(match.3))) })
+            else { continue }
+            var draft = EntryDraft.from(food)
+            draft.quantity = amount
+            drafts.append(draft)
+        }
+        guard !drafts.isEmpty else { throw AppError.validation(["No se reconoció ningún alimento en el texto"]) }
+        var created: [LogEntry] = []
+        for draft in drafts { created.append(try await add(draft, on: date)) }
+        return created
     }
 
     func search(_ query: String) async throws -> [CatalogItem] {

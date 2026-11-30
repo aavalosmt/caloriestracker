@@ -3,7 +3,7 @@ import { createApiRouter } from './http/apiRouter.js';
 import { errorHandler } from './http/errors.js';
 import { securityHeaders } from './http/middleware.js';
 
-export function createApp({ pool, config }) {
+export function createApp({ pool, config, nutritionAgent }) {
     const app = express();
 
     app.disable('x-powered-by');
@@ -12,7 +12,7 @@ export function createApp({ pool, config }) {
     app.use(securityHeaders);
     app.use(express.json({ limit: '100kb' }));
 
-    app.use('/api/v1', createApiRouter({ pool, config }));
+    app.use('/api/v1', createApiRouter({ pool, config, nutritionAgent }));
 
     app.use((req, res) => {
         res.status(404).json({ error: { code: 'not_found', message: 'Ruta no encontrada' } });

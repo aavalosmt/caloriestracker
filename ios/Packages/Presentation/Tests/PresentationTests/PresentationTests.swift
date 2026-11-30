@@ -33,6 +33,21 @@ final class FakeEntries: EntriesRepository, @unchecked Sendable {
     func add(_ draft: EntryDraft, on date: LocalDate) async throws -> LogEntry { added.append(draft); return sampleEntry(quantity: draft.quantity) }
     func update(id: Int, with draft: EntryDraft) async throws -> LogEntry { sampleEntry(id: id, quantity: draft.quantity) }
     func delete(id: Int) async throws { deleted.append(id) }
+    var textResult: Result<[LogEntry], AppError> = .success([sampleEntry()])
+    var texts: [String] = []
+    func addFromText(_ text: String, on date: LocalDate) async throws -> [LogEntry] { texts.append(text); return try textResult.get() }
+}
+
+struct FakeSpeech: SpeechTranscriber {
+    var granted = true
+    func requestAuthorization() async -> Bool { granted }
+    func transcribe(locale: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            continuation.yield("120g")
+            continuation.yield("120g de arroz")
+            continuation.finish()
+        }
+    }
 }
 
 struct FakeCatalog: CatalogRepository {
@@ -278,5 +293,158 @@ struct FakeSessions: SessionRepository {
         _ = reducer.reduce(&state, .jsonPasted("no es json"))
         #expect(state.description == "Arroz")
         #expect(state.errors == ["JSON inválido: no se encontró un objeto { … }."])
+    }
+}
+
+// MARK: - Registro por voz
+
+@Suite struct VoiceEntryReducerTests {
+    func makeReducer(entries: FakeEntries = FakeEntries(), speech: FakeSpeech = FakeSpeech()) -> VoiceEntryReducer {
+        VoiceEntryReducer(addFromText: AddEntriesFromTextUseCase(entries: entries), speech: speech)
+    }
+
+    @Test func micTapRequestsPermissionThenListens() async {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+
+        let effects = reducer.reduce(&state, .micTapped)
+        #expect(effects.count == 1)
+        let intents = await runEffects(effects)
+        guard case .permissionResolved(true) = intents.first else {
+            Issue.record("se esperaba permissionResolved(true)")
+            return
+        }
+
+        let listen = reducer.reduce(&state, .permissionResolved(true))
+        #expect(state.isListening)
+        guard case .stream(let id, let make) = listen.first else {
+            Issue.record("se esperaba un efecto observe")
+            return
+        }
+        #expect(id == "speech")
+
+        var received: [VoiceEntryIntent] = []
+        for await intent in make() { received.append(intent) }
+        for intent in received { _ = reducer.reduce(&state, intent) }
+        #expect(state.transcript == "120g de arroz")
+        #expect(!state.isListening) // el stream terminó con listeningEnded
+    }
+
+    @Test func deniedPermissionShowsMessageAndDoesNotListen() {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        let effects = reducer.reduce(&state, .permissionResolved(false))
+        #expect(state.permissionDenied)
+        #expect(!state.isListening)
+        #expect(state.errors == ["Activa el micrófono y el reconocimiento de voz en Ajustes"])
+        #expect(effects.isEmpty)
+    }
+
+    @Test func tappingMicWhileListeningStopsAndSends() async {
+        let entries = FakeEntries()
+        let reducer = makeReducer(entries: entries)
+        var state = VoiceEntryState(date: nov29)
+        state.isListening = true
+        state.transcript = "120g de arroz"
+
+        let effects = reducer.reduce(&state, .micTapped)
+
+        #expect(!state.isListening)
+        #expect(state.isSending)
+        guard case .cancel("speech") = effects.first else {
+            Issue.record("se esperaba cancel(speech)")
+            return
+        }
+        let intents = await runEffects(effects)
+        #expect(entries.texts == ["120g de arroz"])
+        guard case .sent(.success(let list)) = intents.first else {
+            Issue.record("se esperaba sent(.success)")
+            return
+        }
+        #expect(list.count == 1)
+    }
+
+    @Test func successEmitsSummary() {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        state.isSending = true
+        let one = reducer.reduce(&state, .sent(.success([sampleEntry()])))
+        #expect(!state.isSending)
+        guard case .emit(.saved(let message)) = one.first else {
+            Issue.record("se esperaba saved")
+            return
+        }
+        #expect(message == "Registrado: Arroz 120 g · 156 kcal")
+
+        let many = reducer.reduce(&state, .sent(.success([sampleEntry(id: 1), sampleEntry(id: 2)])))
+        guard case .emit(.saved(let manyMessage)) = many.first else {
+            Issue.record("se esperaba saved")
+            return
+        }
+        #expect(manyMessage == "Registrados 2 alimentos · 312 kcal")
+    }
+
+    @Test func failureKeepsTranscriptAndShowsErrors() {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        state.isSending = true
+        state.transcript = "algo raro"
+        let effects = reducer.reduce(&state, .sent(.failure(.validation(["No se reconoció ningún alimento en el texto"]))))
+        #expect(effects.isEmpty)
+        #expect(!state.isSending)
+        #expect(state.transcript == "algo raro")
+        #expect(state.errors == ["No se reconoció ningún alimento en el texto"])
+
+        _ = reducer.reduce(&state, .sent(.failure(.server("El agente nutricional no está configurado"))))
+        #expect(state.errors == ["El agente nutricional no está configurado"])
+    }
+
+    @Test func sendWithEmptyTranscriptDoesNothing() {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        state.transcript = "   "
+        #expect(reducer.reduce(&state, .sendTapped).isEmpty)
+        #expect(!state.isSending)
+    }
+
+    @Test func streamEndingByItselfAutoSends() async {
+        let entries = FakeEntries()
+        let reducer = makeReducer(entries: entries)
+        var state = VoiceEntryState(date: nov29)
+        state.isListening = true
+        state.transcript = "120 g de arroz"
+
+        let effects = reducer.reduce(&state, .listeningEnded(nil))
+
+        #expect(!state.isListening)
+        #expect(state.isSending)
+        _ = await runEffects(effects)
+        #expect(entries.texts == ["120 g de arroz"])
+    }
+
+    @Test func stopThenListeningEndedSendsOnlyOnce() async {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        state.isListening = true
+        state.transcript = "120 g de arroz"
+
+        let first = reducer.reduce(&state, .micTapped)
+        let second = reducer.reduce(&state, .listeningEnded(nil))
+
+        #expect(first.contains { if case .task = $0 { true } else { false } })
+        #expect(second.isEmpty)
+    }
+
+    @Test func listeningEndedWithErrorDoesNotSend() {
+        let reducer = makeReducer()
+        var state = VoiceEntryState(date: nov29)
+        state.isListening = true
+        state.transcript = "120 g"
+
+        let effects = reducer.reduce(&state, .listeningEnded("No se pudo escuchar"))
+
+        #expect(effects.isEmpty)
+        #expect(!state.isListening && !state.isSending)
+        #expect(state.errors == ["No se pudo escuchar"])
     }
 }

@@ -111,6 +111,18 @@ public struct DeleteEntryUseCase: Sendable {
     public func callAsFunction(_ id: Int) async throws { try await entries.delete(id: id) }
 }
 
+public struct AddEntriesFromTextUseCase: Sendable {
+    let entries: any EntriesRepository
+    public init(entries: any EntriesRepository) { self.entries = entries }
+
+    public func callAsFunction(_ text: String, on date: LocalDate) async throws -> [LogEntry] {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { throw AppError.validation(["Di o escribe qué comiste"]) }
+        if text.count > 500 { throw AppError.validation(["El texto es demasiado largo"]) }
+        return try await entries.addFromText(text, on: date)
+    }
+}
+
 // MARK: - Catálogo
 
 public struct SearchCatalogUseCase: Sendable {

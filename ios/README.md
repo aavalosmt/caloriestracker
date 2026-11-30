@@ -37,3 +37,9 @@ cd Packages/Domain && swift test
 cd Packages/Data && swift test
 cd Packages/Presentation && xcodebuild test -scheme Presentation -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
 ```
+
+## Registro por voz
+
+En "Hoy", el botón de micrófono abre una hoja donde dictas lo que comiste (p. ej. "120 g de arroz blanco y 2 huevos"). La voz se transcribe con el reconocimiento de voz de Apple (`Speech`, es-MX), que puede procesar el audio en los servidores de Apple. El texto se puede corregir a mano y se envía a `POST /api/v1/days/:fecha/entries/from-text`; el servidor lo interpreta con su agente Gemini (solo recibe el texto, no el audio) y crea los registros. Al tocar de nuevo el micrófono, o cuando el dictado termina solo tras un silencio, se detiene y se envía solo. El día se actualiza y aparece un aviso.
+
+Requiere `GEMINI_API_KEY` configurada en el servidor (si falta, la app muestra "El agente nutricional no está configurado"). Pide permiso de micrófono y de reconocimiento de voz la primera vez. Con `-demo` usa un transcriptor falso y un parser local mínimo (arroz, pollo, huevo, tortilla, leche).

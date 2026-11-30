@@ -75,6 +75,12 @@ public struct HTTPEntriesRepository: EntriesRepository {
         return try dto.toDomain()
     }
 
+    public func addFromText(_ text: String, on date: LocalDate) async throws -> [LogEntry] {
+        let response: EntriesResponseDTO = try await api.request(
+            .send(.post, "days/\(date)/entries/from-text", body: TextBodyDTO(text: text)))
+        return try response.entries.map { try $0.toDomain() }
+    }
+
     public func update(id: Int, with draft: EntryDraft) async throws -> LogEntry {
         let dto: EntryDTO = try await api.request(.send(.put, "entries/\(id)", body: EntryBodyDTO(draft)))
         return try dto.toDomain()

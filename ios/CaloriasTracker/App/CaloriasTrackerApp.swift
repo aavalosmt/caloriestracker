@@ -24,7 +24,8 @@ enum CompositionRoot {
         #endif
 
         let data = DataLayer(baseURL: apiBaseURL)
-        return AppDependencies(sessions: data.sessions, days: data.days, entries: data.entries, catalog: data.catalog)
+        return AppDependencies(sessions: data.sessions, days: data.days, entries: data.entries, catalog: data.catalog,
+                               speech: data.speech)
     }
 
     private static var apiBaseURL: URL {

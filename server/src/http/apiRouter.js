@@ -7,12 +7,18 @@ import { createUserContext } from '../context.js';
 import { HttpError, notFound } from './errors.js';
 import { requireAuth, rateLimit } from './middleware.js';
 import { requireDate, requireId, isIsoDate, parseEntry, parseCatalogItem, parseMetrics, parseCredentials, parsePasswordChange } from './validate.js';
+import { createNutritionAgent } from '../ai/nutritionAgent.js';
+import { handleEntriesFromText } from './fromText.js';
 import { serializeDay, serializeEntry, serializeCatalogItem, serializeMetrics } from './serializers.js';
 
 const MAX_RANGE_DAYS = 400;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function createApiRouter({ pool, config }) {
+export function createApiRouter({
+    pool,
+    config,
+    nutritionAgent = createNutritionAgent({ apiKey: config.geminiApiKey, model: config.geminiModel })
+}) {
     const router = express.Router();
     const users = new PgUserRepository(pool);
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
@@ -123,6 +129,12 @@ export function createApiRouter({ pool, config }) {
         const entry = await req.ctx.manageLogEntry.add({ ...parseEntry(req.body), date });
         res.status(201).json(serializeEntry(await req.ctx.logRepository.getEntry(entry.id)));
     });
+
+    router.post(
+        '/days/:date/entries/from-text',
+        rateLimit({ windowMs: 60 * 1000, max: 20 }),
+        handleEntriesFromText({ nutritionAgent })
+    );
 
     router.put('/entries/:id', async (req, res) => {
         const id = requireId(req.params.id);

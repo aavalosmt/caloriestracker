@@ -7,6 +7,7 @@ public struct DataLayer: Sendable {
     public let days: any DaysRepository
     public let entries: any EntriesRepository
     public let catalog: any CatalogRepository
+    public let speech: any SpeechTranscriber
 
     public init(baseURL: URL, tokens: any TokenStore = KeychainTokenStore(),
                 transport: any HTTPTransport = APIClient.defaultTransport) {
@@ -16,5 +17,6 @@ public struct DataLayer: Sendable {
         days = HTTPDaysRepository(api: api)
         entries = HTTPEntriesRepository(api: api)
         catalog = HTTPCatalogRepository(api: api)
+        speech = AppleSpeechTranscriber()
     }
 }

@@ -29,6 +29,8 @@ server/
 | `JWT_SECRET` | 48+ caracteres aleatorios | Firma de los tokens |
 | `JWT_TTL_DAYS` | `30` | Duración de la sesión |
 | `ALLOW_REGISTRATION` | `false` | `true` para permitir `POST /auth/register` |
+| `GEMINI_API_KEY` | clave de Google AI Studio | Opcional; habilita `/days/:date/entries/from-text` (sin ella responde 503) |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Opcional; modelo de Gemini a usar |
 | `PORT` | la pone Railway | Puerto HTTP |
 
 Generar un secreto: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
@@ -86,6 +88,7 @@ Todo salvo `health`, `auth/register` y `auth/login` requiere `Authorization: Bea
 | PUT | `/days/:date/metrics` | `{ weight, height, age, sex, activityLevel }` |
 | GET | `/metrics/latest?onOrBefore=` | Últimas métricas registradas |
 | POST | `/days/:date/entries` | `{ description, type, servingAmount, servingUnit, calories, protein, carbs, fat, quantity }` |
+| POST | `/days/:date/entries/from-text` | `{ text }` (p. ej. "120g de arroz blanco") → `{ entries }`; usa Gemini; 20/min |
 | PUT | `/entries/:id` | Mismo cuerpo; para cambiar solo el gramaje, manda otra `quantity` |
 | DELETE | `/entries/:id` | 204 |
 | GET | `/catalog?q=` | Catálogo, filtro opcional por nombre |

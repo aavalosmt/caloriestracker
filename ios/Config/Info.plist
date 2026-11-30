@@ -4,6 +4,10 @@
 <dict>
 	<key>API_BASE_URL</key>
 	<string>$(API_BASE_URL)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para dictar lo que comiste y registrarlo.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Para convertir tu voz en texto y registrar tus alimentos.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Permite http a localhost / red local para desarrollo. Railway usa https. -->

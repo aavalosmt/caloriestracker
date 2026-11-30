@@ -103,12 +103,14 @@ struct DayScreen: View {
         case newEntry
         case edit(LogEntry)
         case metrics
+        case voice
 
         var id: String {
             switch self {
             case .newEntry: "new"
             case .edit(let entry): "edit-\(entry.id)"
             case .metrics: "metrics"
+            case .voice: "voice"
             }
         }
     }
@@ -186,6 +188,11 @@ struct DayScreen: View {
                     store.send(.refreshed)
                     toast = saved
                 }
+            case .voice:
+                VoiceEntryScreen(dependencies: dependencies, date: state.date) { saved in
+                    store.send(.refreshed)
+                    toast = saved
+                }
             case .metrics:
                 MetricsScreen(dependencies: dependencies, date: state.date, current: state.day?.metrics) {
                     store.send(.refreshed)
@@ -215,7 +222,9 @@ struct DayScreen: View {
         ToolbarItem(placement: .topBarLeading) {
             Button { sheet = .metrics } label: { Label("Métricas", systemImage: "figure.stand") }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { sheet = .voice } label: { Label("Registrar por voz", systemImage: "mic.fill") }
+                .disabled(state.day == nil)
             Button { sheet = .newEntry } label: { Label("Agregar", systemImage: "plus") }
                 .disabled(state.day == nil)
         }

@@ -113,6 +113,32 @@ let validSession = StoredSession(token: "abc", email: "yo@example.com", expiresA
         #expect(APIClient.mapError(status: 503, body: Data()) == .offline)
     }
 
+    @Test func aiErrorsReachTheUserButGenericServerErrorsStayOffline() {
+        let unavailable = Data(#"{"error":{"code":"ai_unavailable","message":"El agente nutricional no está configurado"}}"#.utf8)
+        let aiError = Data(#"{"error":{"code":"ai_error","message":"El agente no pudo interpretar el texto"}}"#.utf8)
+        let internalError = Data(#"{"error":{"code":"internal_error","message":"Error interno"}}"#.utf8)
+        #expect(APIClient.mapError(status: 503, body: unavailable) == .server("El agente nutricional no está configurado"))
+        #expect(APIClient.mapError(status: 502, body: aiError) == .server("El agente no pudo interpretar el texto"))
+        #expect(APIClient.mapError(status: 500, body: internalError) == .offline)
+    }
+
+    @Test func addFromTextPostsTextAndMapsEntries() async throws {
+        let entry = #"{"id":%d,"date":"2026-11-29","description":"Arroz","type":"ingest","catalogItemId":null,"serving":{"amount":100,"unit":"g","calories":130,"protein":2.7,"carbs":28,"fat":0.3},"quantity":120,"total":{"calories":156,"protein":3.2,"carbs":33.6,"fat":0.4}}"#
+        let body = "{\"entries\":[\(String(format: entry, 1)),\(String(format: entry, 2))]}"
+        let transport = StubTransport([(201, body)])
+        let store = SessionStore(tokens: InMemoryTokenStore(validSession))
+        let entries = HTTPEntriesRepository(api: APIClient(baseURL: baseURL, session: store, transport: transport))
+
+        let result = try await entries.addFromText("120g de arroz", on: LocalDate(year: 2026, month: 11, day: 29))
+
+        #expect(result.map(\.id) == [1, 2])
+        let request = try #require(transport.requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path == "/api/v1/days/2026-11-29/entries/from-text")
+        let json = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: Any]
+        #expect(json?["text"] as? String == "120g de arroz")
+    }
+
     @Test func loginStoresTokenAndNotifiesObservers() async throws {
         let tokens = InMemoryTokenStore()
         let store = SessionStore(tokens: tokens)

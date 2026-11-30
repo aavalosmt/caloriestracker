@@ -120,7 +120,10 @@ public actor APIClient {
         case 404: return .notFound
         case 409: return .conflict(message)
         case 429: return .rateLimited
-        case 500...: return .offline
+        case 500...:
+            // Un código conocido (p. ej. ai_unavailable) trae un mensaje pensado para el usuario.
+            if let code = payload?.code, code != "internal_error" { return .server(message) }
+            return .offline
         default: return .server(message)
         }
     }

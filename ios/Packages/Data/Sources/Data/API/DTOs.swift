@@ -60,6 +60,16 @@ struct EntryDTO: Decodable, Sendable {
     let total: NutrientsDTO
 }
 
+/// Respuesta de POST /days/:date/entries/from-text.
+struct EntriesResponseDTO: Decodable, Sendable {
+    let entries: [EntryDTO]
+}
+
+/// Cuerpo de POST /days/:date/entries/from-text.
+struct TextBodyDTO: Encodable {
+    let text: String
+}
+
 struct MetricsDTO: Decodable, Sendable {
     let weight: Double?
     let height: Double?
