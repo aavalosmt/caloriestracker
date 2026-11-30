@@ -253,3 +253,30 @@ struct FakeSessions: SessionRepository {
         }
     }
 }
+
+@Suite struct PasteJSONTests {
+    let reducer = EntryFormReducer(search: SearchCatalogUseCase(catalog: FakeCatalog()), preview: PreviewEntryTotalsUseCase(),
+                                   add: AddEntryUseCase(entries: FakeEntries()), update: UpdateEntryUseCase(entries: FakeEntries()))
+
+    @Test func pastedJSONFillsTheFormAndFocusesQuantity() {
+        var state = EntryFormState(mode: .create(nov29))
+        let effects = reducer.reduce(&state, .jsonPasted(#"{"nombre": "Pechuga de pollo", "gramos": 150, "calorias": 250, "proteina": 40, "carbohidratos": 0, "grasa": 8}"#))
+
+        #expect(state.description == "Pechuga de pollo")
+        #expect(state[.servingAmount] == "150")
+        #expect(state[.quantity] == "150")
+        #expect(state[.calories] == "250")
+        #expect(state[.protein] == "40")
+        #expect(state.unit == .grams)
+        #expect(state.preview?.calories == 250)
+        #expect(effects.contains { if case .emit(.focusQuantity) = $0 { true } else { false } })
+    }
+
+    @Test func invalidJSONShowsAnErrorAndKeepsTheForm() {
+        var state = EntryFormState(mode: .create(nov29))
+        _ = reducer.reduce(&state, .descriptionChanged("Arroz"))
+        _ = reducer.reduce(&state, .jsonPasted("no es json"))
+        #expect(state.description == "Arroz")
+        #expect(state.errors == ["JSON inválido: no se encontró un objeto { … }."])
+    }
+}

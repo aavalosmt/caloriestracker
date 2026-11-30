@@ -71,6 +71,8 @@ public enum EntryFormIntent: Sendable {
     case descriptionChanged(String)
     case suggestionsLoaded(Result<[CatalogItem], AppError>)
     case suggestionPicked(CatalogItem)
+    /// Texto pegado con el JSON de un agente nutricional.
+    case jsonPasted(String)
     case kindChanged(EntryKind)
     case unitChanged(ServingUnit)
     case fieldChanged(EntryField, String)
@@ -88,14 +90,17 @@ public struct EntryFormReducer: Reducer {
     let preview: PreviewEntryTotalsUseCase
     let add: AddEntryUseCase
     let update: UpdateEntryUseCase
+    let parseJSON: ParseNutritionJSONUseCase
     var debounce: Duration = .milliseconds(300)
 
     public init(search: SearchCatalogUseCase, preview: PreviewEntryTotalsUseCase, add: AddEntryUseCase,
-                update: UpdateEntryUseCase, debounce: Duration = .milliseconds(300)) {
+                update: UpdateEntryUseCase, parseJSON: ParseNutritionJSONUseCase = ParseNutritionJSONUseCase(),
+                debounce: Duration = .milliseconds(300)) {
         self.search = search
         self.preview = preview
         self.add = add
         self.update = update
+        self.parseJSON = parseJSON
         self.debounce = debounce
     }
 
@@ -128,6 +133,19 @@ public struct EntryFormReducer: Reducer {
         case .suggestionPicked(let item):
             state.fill(with: .from(item))
             state.catalogItemId = item.id
+            state.suggestions = []
+            state.errors = []
+            recompute(&state)
+            return [.cancel("search"), .emit(.focusQuantity)]
+
+        case .jsonPasted(let text):
+            do {
+                state.fill(with: try parseJSON(text))
+            } catch {
+                state.errors = [error.userMessage]
+                return []
+            }
+            state.catalogItemId = nil
             state.suggestions = []
             state.errors = []
             recompute(&state)
@@ -242,6 +260,22 @@ struct EntryFormScreen: View {
                 } footer: {
                     if !state.isEditing && state.suggestions.isEmpty && state.catalogItemId == nil {
                         Text("Escribe para buscar en tu catálogo.")
+                    }
+                }
+
+                if !state.isEditing {
+                    Section {
+                        // PasteButton lee el portapapeles sin el aviso de permiso de iOS.
+                        PasteButton(payloadType: String.self) { strings in
+                            let text = strings.joined(separator: "\n")
+                            Task { @MainActor in store.send(.jsonPasted(text)) }
+                        }
+                        .buttonBorderShape(.capsule)
+                        .labelStyle(.titleAndIcon)
+                    } header: {
+                        Text("JSON del agente nutricional")
+                    } footer: {
+                        Text(#"Copia el JSON (p. ej. {"nombre": "Pechuga de pollo", "gramos": 150, "calorias": 250, "proteina": 40}) y toca Pegar para llenar el formulario."#)
                     }
                 }
 
