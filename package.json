@@ -1,6 +1,6 @@
 {
   "name": "calorias-tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Aplicación local para seguimiento diario de calorías",
   "author": "Aldo Avalos",
   "type": "module",
@@ -23,7 +23,11 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "deleteAppDataOnUninstall": false
     }
   },
   "devDependencies": {
@@ -37,12 +41,5 @@
     "express": "^5.2.1",
     "pdfkit": "^0.18.0",
     "sqlite3": "^6.0.1"
-  },
-  "win": {
-    "target": "nsis",
-    "icon": "build/icon.ico"
-  },
-  "nsis": {
-    "deleteAppDataOnUninstall": false
   }
 }
