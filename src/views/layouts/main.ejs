@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calorie Tracker - Arquitectura Limpia</title>
+    <!-- Tailwind CSS CDN para un diseño rápido y limpio -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <header class="bg-indigo-600 text-white shadow-md p-4">
+        <div class="w-full flex justify-between items-center">
+            <a href="/" class="text-xl font-bold tracking-wider">🍏 CalorieTracker</a>
+            <span class="text-sm opacity-80">Clean Architecture + SQLite</span>
+        </div>
+    </header>
+
+    <main class="w-full flex-grow p-4 md:p-6">
+            <%- body %>
+    </main>
+
+    <footer class="bg-gray-100 border-t border-gray-200 text-center py-4 text-xs text-gray-500">
+        Control Diario de Gasto Calórico &copy; 2026
+    </footer>
+</body>
+</html>

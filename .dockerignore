@@ -1,0 +1,7 @@
+node_modules
+**/node_modules
+dist
+build
+*.sqlite
+_respaldo_antes_limpieza
+server/.env

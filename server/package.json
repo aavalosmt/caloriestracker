@@ -1,0 +1,21 @@
+{
+  "name": "calorias-tracker-api",
+  "version": "1.0.0",
+  "description": "API de Calorias Tracker (Express + PostgreSQL)",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/db/migrate.js && node src/index.js",
+    "dev": "node --env-file=.env src/index.js",
+    "migrate": "node src/db/migrate.js",
+    "create-user": "node scripts/create-user.js",
+    "import-sqlite": "node scripts/import-sqlite.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.13.0"
+  }
+}

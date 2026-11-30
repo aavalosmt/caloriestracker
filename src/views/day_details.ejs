@@ -1,0 +1,586 @@
+<div class="mb-4">
+    <a href="/" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">&larr; Volver al Calendario</a>
+</div>
+
+<h1 class="text-3xl font-bold text-gray-800 mb-6">
+    <span class="text-indigo-600">
+        <%= new Date(day.date + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^\w/, c => c.toUpperCase()) %>
+    </span>
+</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- COLUMNA 1: Datos Físicos y Balance -->
+    <div class="flex flex-col gap-6">
+        <!-- Tarjeta de Métricas Físicas -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Métricas Físicas</h2>
+            <form method="POST" action="/day/<%= day.date %>/metrics" class="flex flex-col gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Peso (kg):</label>
+                    <input type="number" step="0.1" name="weight" value="<%= day.weight || '' %>" placeholder="ej. 75" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Estatura (cm):</label>
+                    <input type="number" name="height" value="<%= day.height || '' %>" placeholder="ej. 175" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <label>Edad:</label>
+                <input type="number" name="age" value="<%= day.age || '' %>" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+
+                <label>Sexo:</label>
+                <select name="sex" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                    <option value="male" <%= day.sex === 'male' ? 'selected' : '' %>>Hombre</option>
+                    <option value="female" <%= day.sex === 'female' ? 'selected' : '' %>>Mujer</option>
+                </select>
+
+                <label>Actividad:</label>
+                <select name="activityLevel" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                    <option value="1.2" <%= Number(day.activityLevel) === 1.2 ? 'selected' : '' %>>Sedentario</option>
+                    <option value="1.375" <%= Number(day.activityLevel) === 1.375 ? 'selected' : '' %>>Ligero</option>
+                    <option value="1.55" <%= Number(day.activityLevel) === 1.55 ? 'selected' : '' %>>Moderado</option>
+                    <option value="1.725" <%= Number(day.activityLevel) === 1.725 ? 'selected' : '' %>>Alto</option>
+                </select>
+                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white rounded-lg p-2 text-sm font-medium transition-colors cursor-pointer">Actualizar Datos</button>
+
+            </form>
+        </div>
+
+        <!-- Tarjeta de Balance Energético -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-lg font-bold text-gray-700 mb-3 border-b pb-2">Balance Calórico</h2>
+            <div class="flex flex-col gap-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Ingestas totales:</span>
+                    <span class="font-semibold text-gray-800">+<%= day.getTotalIngest() %> kcal</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Ejercicio total:</span>
+                    <span class="font-semibold text-gray-800">-<%= day.getTotalExercise() %> kcal</span>
+                </div>
+                <div class="flex justify-between border-t pt-2 font-bold">
+                    <span class="text-gray-700">Gasto Neto Real:</span>
+                    <span class="text-gray-900"><%= day.getNetCalories() %> kcal</span>
+                </div>
+                <div class="flex justify-between border-t pt-2">
+                    <span class="text-gray-500">Requerido Estimado:</span>
+                    <span class="font-semibold text-gray-800"><%= day.getEstimatedRequirement() %> kcal</span>
+                </div>
+            </div>
+
+            <!-- Alerta de Déficit/Superávit -->
+            <% const balance = day.getBalance(); %>
+            <% if (balance.status !== 'unknown') { %>
+                <div class="mt-4 p-3 rounded-lg text-center font-bold text-sm <%= balance.status === 'deficit' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' %>">
+                    ¡Tienes un <%= balance.status === 'deficit' ? 'Déficit' : 'Superávit' %> de <%= balance.value %> kcal!
+                </div>
+            <% } else { %>
+                <div class="mt-4 p-3 bg-gray-50 text-gray-500 border border-gray-200 rounded-lg text-center text-xs italic">
+                    Ingresa peso y estatura para calcular tu requerimiento estimado.
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- COLUMNA 2 & 3: Formularios y Lista de Registros -->
+    <div class="md:col-span-2 flex flex-col gap-6">
+       <!-- Formulario para agregar registro -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">
+                Agregar Comida o Ejercicio
+            </h2>
+
+            <!-- Panel para pegar JSON con el desglose nutricional de un agente externo -->
+            <div class="mb-4 border border-dashed border-indigo-200 rounded-lg p-3 bg-indigo-50/40">
+                <button
+                    type="button"
+                    id="toggle-json-paste"
+                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                >
+                    &#128203; Pegar JSON del agente nutricional
+                </button>
+                <div id="json-paste-panel" class="mt-2 hidden">
+                    <textarea
+                        id="json-paste-input"
+                        rows="4"
+                        placeholder='{"nombre": "Pechuga de pollo", "gramos": 150, "calorias": 250, "proteina": 40, "carbohidratos": 0, "grasa": 8}'
+                        class="w-full border border-gray-300 rounded-lg p-2 text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    ></textarea>
+                    <div class="flex items-center justify-between mt-2 gap-2">
+                        <span id="json-paste-error" class="text-xs text-red-500"></span>
+                        <button
+                            type="button"
+                            id="json-paste-fill"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg px-3 py-1.5 transition-colors cursor-pointer shrink-0"
+                        >
+                            Rellenar formulario
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <form
+            id="add-log-form"
+            method="POST"
+            action="/day/<%= day.date %>/log"
+            class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end"
+        >
+            <div class="sm:col-span-1">
+                <label class="block text-xs font-semibold text-gray-500 mb-1">
+                    Tipo:
+                </label>
+                <select
+                    id="type"
+                    name="type"
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"
+                >
+                    <option value="ingest">Ingesta (Comida)</option>
+                    <option value="exercise">Gasto (Ejercicio)</option>
+                </select>
+            </div>
+
+            <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-gray-500 mb-1">
+                    Descripción / Nombre:
+                </label>
+                <input
+                    id="description"
+                    list="catalog-items"
+                    name="description"
+                    placeholder="ej. Arroz blanco cocido"
+                    autocomplete="off"
+                    required
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                >
+                <datalist id="catalog-items">
+                    <% catalog.forEach(item => { %>
+                        <option value="<%= item.name %>"></option>
+                    <% }) %>
+                </datalist>
+            </div>
+
+            <!-- Porción base: calorías y macros se capturan para esta cantidad (ej. 100 g) -->
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 mb-1">Porción base:</label>
+                <div class="flex gap-2">
+                    <input
+                        type="number"
+                        id="servingAmount"
+                        name="servingAmount"
+                        value="1"
+                        min="0.01"
+                        step="any"
+                        required
+                        class="w-1/2 border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    >
+                    <select
+                        id="servingUnit"
+                        name="servingUnit"
+                        class="w-1/2 border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"
+                    >
+                        <% servingUnits.forEach(unit => { %>
+                            <option value="<%= unit %>" <%= unit === 'porción' ? 'selected' : '' %>><%= unit %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 mb-1">
+                    Calorías <span class="serving-hint font-normal">(por porción)</span>:
+                </label>
+                <input
+                    type="number"
+                    id="calories"
+                    name="calories"
+                    min="0"
+                    step="any"
+                    required
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                >
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 mb-1">
+                    Cantidad consumida <span id="quantity-unit" class="font-normal">(porción)</span>:
+                </label>
+                <input
+                    type="number"
+                    id="quantity"
+                    name="quantity"
+                    value="1"
+                    min="0.01"
+                    step="any"
+                    required
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                >
+            </div>
+
+            <div class="flex items-center">
+                <span id="entry-preview" class="text-xs text-emerald-800 font-medium"></span>
+            </div>
+
+            <div id="macros-fields" class="sm:col-span-4 grid grid-cols-3 gap-4 transition-all duration-300">
+                <div>
+                    <label class="block text-xs font-semibold text-blue-600 mb-1">Proteínas (g) <span class="serving-hint font-normal">(por porción)</span>:</label>
+                    <input
+                        type="number"
+                        id="protein"
+                        name="protein"
+                        value="0"
+                        min="0"
+                        step="any"
+                        class="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-blue-50/30"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-amber-600 mb-1">Carbohidratos (g) <span class="serving-hint font-normal">(por porción)</span>:</label>
+                    <input
+                        type="number"
+                        id="carbs"
+                        name="carbs"
+                        value="0"
+                        min="0"
+                        step="any"
+                        class="w-full border border-amber-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-amber-50/30"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-red-600 mb-1">Grasas (g) <span class="serving-hint font-normal">(por porción)</span>:</label>
+                    <input
+                        type="number"
+                        id="fat"
+                        name="fat"
+                        value="0"
+                        min="0"
+                        step="any"
+                        class="w-full border border-red-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-red-500 focus:outline-none bg-red-50/30"
+                    >
+                </div>
+            </div>
+
+            <div class="sm:col-span-4 text-right">
+                <button
+                    type="submit"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-5 py-2 text-sm transition-colors cursor-pointer"
+                >
+                    Registrar
+                </button>
+            </div>
+        </form>
+        </div>
+
+        <!-- Lista de registros del día -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <h2 class="text-lg font-bold text-gray-700 p-5 border-b">Registros de Hoy</h2>
+
+            <% if (day.logs.length === 0) { %>
+                <p class="p-6 text-center text-sm text-gray-400 italic">
+                    No hay alimentos ni ejercicios registrados para este día.
+                </p>
+            <% } else { %>
+                <div class="p-4 bg-gray-50 border-b">
+                    <div class="grid grid-cols-1 md:grid-cols-9 gap-2 text-xs font-semibold text-gray-500">
+                        <span class="md:col-span-2">Descripción</span>
+                        <span>Cantidad</span>
+                        <span>Kcal*</span>
+                        <span>Prot.*</span>
+                        <span>Carbs*</span>
+                        <span>Grasa*</span>
+                        <span>Total</span>
+                        <span></span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 mt-1">* por porción base. Para cambiar solo el gramaje, edita la cantidad y guarda.</p>
+                </div>
+
+                <div class="divide-y divide-gray-100">
+                    <% day.logs.forEach(log => { %>
+                        <div class="p-4 hover:bg-gray-50 transition-colors">
+                            <form
+                                method="POST"
+                                action="/day/<%= day.date %>/log/update/<%= log.id %>"
+                                class="grid grid-cols-1 md:grid-cols-9 gap-2 items-center"
+                            >
+                                <input type="hidden" name="type" value="<%= log.type %>">
+                                <input type="hidden" name="servingAmount" value="<%= log.servingAmount %>">
+                                <input type="hidden" name="servingUnit" value="<%= log.servingUnit %>">
+
+                                <div class="md:col-span-2">
+                                    <input
+                                        name="description"
+                                        value="<%= log.description %>"
+                                        class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                        required
+                                    >
+                                    <span class="text-[11px] text-gray-400"><%= log.getServingLabel() %></span>
+                                </div>
+
+                                <div class="flex items-center gap-1">
+                                    <input
+                                        type="number"
+                                        name="quantity"
+                                        value="<%= log.quantity %>"
+                                        step="any"
+                                        min="0.01"
+                                        class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                        required
+                                    >
+                                    <% if (log.servingUnit !== 'porción') { %>
+                                        <span class="text-xs text-gray-500"><%= log.servingUnit %></span>
+                                    <% } %>
+                                </div>
+
+                                <input
+                                    type="number"
+                                    name="calories"
+                                    value="<%= log.getBaseCalories() %>"
+                                    step="any"
+                                    min="0"
+                                    class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                    required
+                                >
+
+                                <input
+                                    type="number"
+                                    name="protein"
+                                    value="<%= log.getBaseProtein() %>"
+                                    step="any"
+                                    min="0"
+                                    class="w-full border border-blue-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-blue-50/30"
+                                >
+
+                                <input
+                                    type="number"
+                                    name="carbs"
+                                    value="<%= log.getBaseCarbs() %>"
+                                    step="any"
+                                    min="0"
+                                    class="w-full border border-amber-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-amber-50/30"
+                                >
+
+                                <input
+                                    type="number"
+                                    name="fat"
+                                    value="<%= log.getBaseFat() %>"
+                                    step="any"
+                                    min="0"
+                                    class="w-full border border-red-200 rounded-lg p-2 text-sm focus:ring-2 focus:ring-red-500 focus:outline-none bg-red-50/30"
+                                >
+
+                                <span class="text-sm font-bold <%= log.type === 'ingest' ? 'text-emerald-600' : 'text-amber-600' %>">
+                                    <%= log.type === 'ingest' ? '+' : '-' %><%= log.calories %> kcal
+                                </span>
+
+                                <button
+                                    type="submit"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg px-5 py-2 text-sm transition-colors cursor-pointer"
+                                >
+                                    Guardar
+                                </button>
+                            </form>
+
+                            <form
+                                method="POST"
+                                action="/day/<%= day.date %>/log/delete/<%= log.id %>"
+                                onsubmit="return confirm('¿Seguro que quieres eliminar este registro?')"
+                                class="mt-2 text-right"
+                            >
+                                <button
+                                    type="submit"
+                                    class="text-xs text-red-400 hover:text-red-600 font-medium transition-colors cursor-pointer"
+                                >
+                                    Eliminar
+                                </button>
+                            </form>
+                        </div>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<!-- Autocompletado desde el catálogo, vista previa de totales y pegado de JSON -->
+<script>
+    // Catálogo inyectado desde Node: cada artículo trae su porción base (servingAmount + servingUnit)
+    const catalog = <%- JSON.stringify(catalog) %>;
+
+    const descriptionInput = document.getElementById('description');
+    const caloriesInput = document.getElementById('calories');
+    const typeInput = document.getElementById('type');
+    const quantityInput = document.getElementById('quantity');
+    const servingAmountInput = document.getElementById('servingAmount');
+    const servingUnitInput = document.getElementById('servingUnit');
+    const proteinInput = document.getElementById('protein');
+    const carbsInput = document.getElementById('carbs');
+    const fatInput = document.getElementById('fat');
+    const macrosFields = document.getElementById('macros-fields');
+    const quantityUnitLabel = document.getElementById('quantity-unit');
+    const preview = document.getElementById('entry-preview');
+
+    const round1 = (n) => Math.round(n * 10) / 10;
+    const num = (input) => parseFloat(input?.value) || 0;
+
+    // 1. Oculta los macros si se selecciona "Gasto (Ejercicio)"
+    const toggleMacrosVisibility = () => {
+        if (typeInput.value === 'exercise') {
+            macrosFields.style.display = 'none';
+            proteinInput.value = 0;
+            carbsInput.value = 0;
+            fatInput.value = 0;
+        } else {
+            macrosFields.style.display = 'grid'; // Mantiene el layout grid de Tailwind
+        }
+        updatePreview();
+    };
+
+    // 2. Etiquetas "(por 100 g)" y vista previa del total que se va a registrar
+    const servingText = () => {
+        const amount = num(servingAmountInput) || 1;
+        const unit = servingUnitInput.value;
+        return unit === 'porción' && amount === 1 ? 'por porción' : `por ${amount} ${unit}`;
+    };
+
+    const updatePreview = () => {
+        document.querySelectorAll('.serving-hint').forEach(el => {
+            el.textContent = `(${servingText()})`;
+        });
+        quantityUnitLabel.textContent = `(${servingUnitInput.value})`;
+
+        const base = num(servingAmountInput);
+        const qty = num(quantityInput);
+        if (!base || !qty) {
+            preview.textContent = '';
+            return;
+        }
+
+        const factor = qty / base;
+        const kcal = round1(num(caloriesInput) * factor);
+        preview.textContent = typeInput.value === 'exercise'
+            ? `Total: ${kcal} kcal`
+            : `Total: ${kcal} kcal · P ${round1(num(proteinInput) * factor)}g · ` +
+              `C ${round1(num(carbsInput) * factor)}g · G ${round1(num(fatInput) * factor)}g`;
+    };
+
+    // 3. Al elegir un alimento conocido, rellena su porción base y valores;
+    //    la cantidad arranca en la porción base para que solo cambies el gramaje
+    const fillCatalogData = () => {
+        const selected = catalog.find(item =>
+            item.name.trim().toLowerCase() === descriptionInput.value.trim().toLowerCase()
+        );
+        if (!selected) return;
+
+        typeInput.value = selected.type;
+        servingAmountInput.value = selected.servingAmount || 1;
+        servingUnitInput.value = selected.servingUnit || 'porción';
+        caloriesInput.value = selected.calories;
+        proteinInput.value = selected.protein || 0;
+        carbsInput.value = selected.carbs || 0;
+        fatInput.value = selected.fat || 0;
+        quantityInput.value = selected.servingAmount || 1;
+
+        toggleMacrosVisibility();
+    };
+
+    descriptionInput.addEventListener('input', fillCatalogData);
+    descriptionInput.addEventListener('change', fillCatalogData);
+    typeInput.addEventListener('change', toggleMacrosVisibility);
+    [caloriesInput, quantityInput, servingAmountInput, servingUnitInput, proteinInput, carbsInput, fatInput]
+        .forEach(input => input.addEventListener('input', updatePreview));
+    servingUnitInput.addEventListener('change', updatePreview);
+
+    toggleMacrosVisibility();
+
+    // 4. PEGAR JSON: rellena el formulario con el desglose de un agente externo.
+    //    Si el JSON trae gramos ("gramos": 150), se usan como porción base y cantidad.
+    const toggleJsonBtn = document.getElementById('toggle-json-paste');
+    const jsonPastePanel = document.getElementById('json-paste-panel');
+    const jsonPasteInput = document.getElementById('json-paste-input');
+    const jsonPasteFillBtn = document.getElementById('json-paste-fill');
+    const jsonPasteError = document.getElementById('json-paste-error');
+
+    toggleJsonBtn.addEventListener('click', () => {
+        jsonPastePanel.classList.toggle('hidden');
+        if (!jsonPastePanel.classList.contains('hidden')) {
+            jsonPasteInput.focus();
+        }
+    });
+
+    // Busca el primer valor definido entre varias posibles llaves (inglés/español)
+    const pickField = (obj, keys) => {
+        for (const key of keys) {
+            if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+                return obj[key];
+            }
+        }
+        return undefined;
+    };
+
+    const parseNutritionJson = (raw) => {
+        const data = JSON.parse(raw);
+
+        const description = pickField(data, ['description', 'descripcion', 'descripción', 'name', 'nombre', 'alimento', 'comida']);
+        const calories = pickField(data, ['calories', 'calorias', 'calorías', 'kcal']);
+        const protein = pickField(data, ['protein', 'proteina', 'proteína', 'proteinas', 'proteínas']);
+        const carbs = pickField(data, ['carbs', 'carbohidratos', 'carbohidrato']);
+        const fat = pickField(data, ['fat', 'grasa', 'grasas']);
+        const rawType = pickField(data, ['type', 'tipo']);
+        const grams = pickField(data, ['grams', 'gramos', 'gramaje', 'peso', 'porcion', 'porción', 'servingAmount']);
+        const unit = pickField(data, ['servingUnit', 'unidad', 'unit']);
+        const quantity = pickField(data, ['quantity', 'cantidad']);
+
+        if (!description) {
+            throw new Error('Falta el nombre/descripción del alimento en el JSON.');
+        }
+        if (calories === undefined) {
+            throw new Error('Falta el valor de calorías en el JSON.');
+        }
+
+        let type = 'ingest';
+        if (typeof rawType === 'string') {
+            const normalized = rawType.trim().toLowerCase();
+            if (['exercise', 'ejercicio', 'gasto'].includes(normalized)) {
+                type = 'exercise';
+            }
+        }
+
+        // Las calorías del JSON corresponden a la porción descrita: esa es la porción base
+        const servingAmount = grams !== undefined ? Number(grams) || 1 : 1;
+        const servingUnit = grams !== undefined ? (unit || 'g') : 'porción';
+
+        return {
+            description: String(description),
+            calories: Number(calories) || 0,
+            protein: protein !== undefined ? Number(protein) || 0 : 0,
+            carbs: carbs !== undefined ? Number(carbs) || 0 : 0,
+            fat: fat !== undefined ? Number(fat) || 0 : 0,
+            type,
+            servingAmount,
+            servingUnit,
+            quantity: quantity !== undefined ? Number(quantity) || servingAmount : servingAmount
+        };
+    };
+
+    jsonPasteFillBtn.addEventListener('click', () => {
+        jsonPasteError.textContent = '';
+
+        try {
+            const parsed = parseNutritionJson(jsonPasteInput.value);
+
+            descriptionInput.value = parsed.description;
+            caloriesInput.value = parsed.calories;
+            typeInput.value = parsed.type;
+            servingAmountInput.value = parsed.servingAmount;
+            if ([...servingUnitInput.options].some(o => o.value === parsed.servingUnit)) {
+                servingUnitInput.value = parsed.servingUnit;
+            }
+            quantityInput.value = parsed.quantity;
+            proteinInput.value = parsed.protein;
+            carbsInput.value = parsed.carbs;
+            fatInput.value = parsed.fat;
+
+            toggleMacrosVisibility();
+        } catch (err) {
+            jsonPasteError.textContent = 'JSON inválido: ' + err.message;
+        }
+    });
+</script>

@@ -1,0 +1,290 @@
+<div class="w-full">
+    <div class="flex items-center justify-between mb-8 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+        <h1 class="text-3xl font-bold text-gray-800">
+            Calendario de Gasto Calórico
+        </h1>
+
+        <div class="flex items-center gap-3">
+            <button
+                type="button"
+                onclick="openExportModal()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium"
+            >
+                Exportar PDF
+            </button>
+            <a href="/?month=<%= previousMonth %>" class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">←</a>
+
+            <form method="GET" action="/" class="flex items-center gap-2">
+                <label class="text-sm font-medium text-gray-600">Ver mes:</label>
+
+                <select name="month" onchange="this.form.submit()" class="border border-gray-300 rounded-lg px-4 py-2 text-sm bg-white">
+                    <% monthOptions.forEach(option => { %>
+                        <option value="<%= option.value %>" <%= option.value === currentMonthStr ? 'selected' : '' %>>
+                            <%= option.label %>
+                        </option>
+                    <% }) %>
+                </select>
+            </form>
+
+            <a href="/?month=<%= nextMonth %>" class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">→</a>
+        </div>
+    </div>
+
+    <div class="w-full bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="grid grid-cols-[repeat(7,minmax(0,1fr))_360px] bg-gray-100 border-b border-gray-200 text-center font-semibold text-xs py-2 text-gray-500 uppercase tracking-wider">
+            <div>Dom</div>
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mié</div>
+            <div>Jue</div>
+            <div>Vie</div>
+            <div>Sáb</div>
+            <div>Semana</div>
+        </div>
+
+        <% calendarWeeks.forEach((week, weekIndex) => { %>
+            <% 
+                const hasData =
+                    week.chart.consumed.some(v => v > 0) ||
+                    week.chart.required.some(v => v > 0);
+            %>
+
+            <div class="grid grid-cols-[repeat(7,minmax(0,1fr))_360px] border-b border-gray-100">
+                <% week.days.forEach(day => { %>
+                    <% if (!day) { %>
+                        <div class="min-h-[150px] bg-gray-50 border-r border-gray-100"></div>
+                    <% } else { %>
+                        <a href="/day/<%= day.date %>" class="min-h-[150px] p-2 border-r border-gray-100 flex flex-col justify-between hover:bg-indigo-50/40 transition-colors group">
+                            <span class="text-sm font-bold text-gray-600 group-hover:text-indigo-600">
+                                <%= day.day %>
+                            </span>
+
+                            <% if (day.data && (day.data.logs.length > 0 || day.data.weight)) { %>
+                                <div class="flex flex-col gap-1 text-right">
+                                    <span class="text-xs text-gray-500">
+                                        Req: <strong class="text-gray-800"><%= day.required %></strong>
+                                    </span>
+
+                                    <span class="text-xs text-gray-500">
+                                        Cons: <strong class="text-gray-800"><%= day.consumed %></strong>
+                                    </span>
+
+                                    <% if (day.data) { %>
+                                        <div class="grid grid-cols-3 gap-1 text-[10px] text-center mt-1">
+                                            <span class="bg-blue-50 text-blue-700 rounded px-1 py-0.5">
+                                                P: <%= day.data.getTotalProtein() %>g
+                                            </span>
+                                            <span class="bg-orange-50 text-orange-700 rounded px-1 py-0.5">
+                                                C: <%= day.data.getTotalCarbs() %>g
+                                            </span>
+                                            <span class="bg-yellow-50 text-yellow-700 rounded px-1 py-0.5">
+                                                G: <%= day.data.getTotalFat() %>g
+                                            </span>
+                                        </div>
+                                    <% } %>
+
+                                    <% if (day.balance.status === 'deficit') { %>
+                                        <span class="text-xs bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded text-center font-bold">
+                                            Déficit: <%= day.balance.value %>
+                                        </span>
+                                    <% } else if (day.balance.status === 'superavit') { %>
+                                        <span class="text-xs bg-amber-100 text-amber-800 px-1 py-0.5 rounded text-center font-bold">
+                                            Superávit: <%= day.balance.value %>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-xs bg-gray-100 text-gray-500 px-1 py-0.5 rounded text-center font-medium">
+                                            Sin balance
+                                        </span>
+                                    <% } %>
+                                </div>
+                            <% } else { %>
+                                <span class="text-xs text-gray-300 text-right italic group-hover:text-indigo-300">
+                                    Vacío
+                                </span>
+                            <% } %>
+                        </a>
+                    <% } %>
+                <% }) %>
+
+                <div class="min-h-[150px] p-3 bg-white">
+                    <% if (hasData) { %>
+                        <canvas id="weekChart-<%= weekIndex %>"></canvas>
+                    <% } else { %>
+                        <div class="h-full flex items-center justify-center text-xs text-gray-300 italic">
+                            Sin datos
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</div>
+
+<div id="exportModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Exportar reporte PDF</h2>
+
+        <form id="exportForm" method="GET">
+            <label class="block text-sm font-semibold text-gray-600 mb-1">
+                Tipo de reporte
+            </label>
+
+            <select
+                id="reportType"
+                class="w-full border border-gray-300 rounded-lg p-2 text-sm mb-4"
+                onchange="updateExportFields()"
+            >
+                <option value="daily">Diario</option>
+                <option value="weekly">Semanal</option>
+                <option value="monthly">Mensual</option>
+                <option value="history">Historial completo</option>
+            </select>
+
+            <div id="dailyField">
+                <label class="block text-sm font-semibold text-gray-600 mb-1">
+                    Día
+                </label>
+                <input
+                    type="date"
+                    name="date"
+                    value="<%= year %>-<%= String(monthNum).padStart(2, '0') %>-01"
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm"
+                >
+            </div>
+
+            <div id="weeklyField" class="hidden">
+                <label class="block text-sm font-semibold text-gray-600 mb-1">
+                    Inicio de semana
+                </label>
+                <input
+                    type="date"
+                    name="weekStart"
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm"
+                >
+            </div>
+
+            <div id="monthlyField" class="hidden">
+                <label class="block text-sm font-semibold text-gray-600 mb-1">
+                    Mes
+                </label>
+                <input
+                    type="month"
+                    name="month"
+                    value="<%= currentMonthStr %>"
+                    class="w-full border border-gray-300 rounded-lg p-2 text-sm"
+                >
+            </div>
+
+            <div id="historyField" class="hidden">
+                <p class="text-sm text-gray-500">
+                    Se exportará todo el historial registrado en la base de datos.
+                </p>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <button
+                    type="button"
+                    onclick="closeExportModal()"
+                    class="px-4 py-2 rounded-lg border text-sm"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="submit"
+                    class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm"
+                >
+                    Exportar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const calendarWeeks = <%- JSON.stringify(calendarWeeks.map(week => week.chart)) %>;
+
+    calendarWeeks.forEach((week, index) => {
+        const ctx = document.getElementById(`weekChart-${index}`);
+        if (!ctx) return;
+
+        const validRequired = week.required.filter(value => value > 0);
+
+        const averageRequired = validRequired.length > 0
+            ? validRequired.reduce((sum, value) => sum + value, 0) / validRequired.length
+            : 0;
+
+        const targetLine = Array(week.labels.length).fill(Math.round(averageRequired));
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: week.labels,
+                datasets: [
+                    {
+                        label: 'Consumido',
+                        data: week.consumed
+                    },
+                    {
+                        label: 'Esperado',
+                        data: targetLine,
+                        type: 'line',
+                        tension: 0,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            font: { size: 9 }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: { size: 9 }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+<script>
+function openExportModal() {
+    document.getElementById('exportModal').classList.remove('hidden');
+    updateExportFields();
+}
+
+function closeExportModal() {
+    document.getElementById('exportModal').classList.add('hidden');
+}
+
+function updateExportFields() {
+    const type = document.getElementById('reportType').value;
+    const form = document.getElementById('exportForm');
+
+    document.getElementById('dailyField').classList.toggle('hidden', type !== 'daily');
+    document.getElementById('weeklyField').classList.toggle('hidden', type !== 'weekly');
+    document.getElementById('monthlyField').classList.toggle('hidden', type !== 'monthly');
+    document.getElementById('historyField').classList.toggle('hidden', type !== 'history');
+
+    if (type === 'daily') form.action = '/export/pdf/daily';
+    if (type === 'weekly') form.action = '/export/pdf/weekly';
+    if (type === 'monthly') form.action = '/export/pdf/monthly';
+    if (type === 'history') form.action = '/export/pdf/history';
+}
+</script>
