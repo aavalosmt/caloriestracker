@@ -12,9 +12,12 @@ export class DayController {
         try {
             const { date } = req.params;
 
+            // En paralelo: en modo servidor son dos peticiones a la API.
             // El repositorio siempre regresa un DaySummary (vacío si no hay datos)
-            const dayDetails = await this.getDayDetails.execute(date);
-            const catalogList = await this.manageCatalog.getCatalogList();
+            const [dayDetails, catalogList] = await Promise.all([
+                this.getDayDetails.execute(date),
+                this.manageCatalog.getCatalogList()
+            ]);
 
             res.render('day_details', {
                 day: dayDetails,

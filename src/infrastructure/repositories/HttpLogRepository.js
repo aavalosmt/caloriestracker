@@ -8,9 +8,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // LogRepository que guarda y lee en la API remota en vez de SQLite
 export class HttpLogRepository extends LogRepository {
-    constructor(api) {
+    /**
+     * @param {{ onEntrySaved?: () => void }} options  aviso tras registrar o editar
+     *   (el servidor actualiza el catálogo, así que hay que descartar su caché)
+     */
+    constructor(api, { onEntrySaved = () => {} } = {}) {
         super();
         this.api = api;
+        this.onEntrySaved = onEntrySaved;
     }
 
     async getRangeSummary(startDate, endDate) {
@@ -49,11 +54,13 @@ export class HttpLogRepository extends LogRepository {
         const saved = await this.api.post(`/days/${entry.date}/entries`, entryBody(entry));
         entry.id = saved.id;
         entry.catalogItemId = saved.catalogItemId;
+        this.onEntrySaved();
         return entry;
     }
 
     async updateEntry(id, entry) {
         await this.api.put(`/entries/${id}`, entryBody(entry));
+        this.onEntrySaved();
         return true;
     }
 

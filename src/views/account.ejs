@@ -37,7 +37,7 @@
             <p class="text-sm text-gray-600 mb-1">Conectado como <strong><%= connection.email %></strong></p>
             <p class="text-xs text-gray-400 mb-4 break-all"><%= connection.apiBaseUrl %></p>
             <form method="POST" action="/cuenta/salir">
-                <button class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg p-2 text-sm font-medium cursor-pointer">Cerrar sesión</button>
+                <button data-busy-text="Cerrando…" class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg p-2 text-sm font-medium cursor-pointer">Cerrar sesión</button>
             </form>
         <% } else { %>
             <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Iniciar sesión en el servidor</h2>
@@ -54,7 +54,7 @@
                     <summary class="cursor-pointer">Servidor</summary>
                     <input type="url" name="apiBaseUrl" value="<%= form.apiBaseUrl || connection.apiBaseUrl || '' %>" class="mt-2 w-full border border-gray-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 </details>
-                <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg p-2 text-sm font-medium cursor-pointer">Iniciar sesión</button>
+                <button data-busy-text="Entrando…" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg p-2 text-sm font-medium cursor-pointer">Iniciar sesión</button>
             </form>
         <% } %>
     </div>

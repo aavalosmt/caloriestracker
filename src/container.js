@@ -51,9 +51,10 @@ export function createLocalContainer() {
 
 // En modo servidor el catálogo lo actualiza la API al registrar, por eso syncCatalog=false
 export function createRemoteContainer(api) {
+    const catalogRepository = new HttpCatalogRepository(api);
     return createContainer({
-        logRepository: new HttpLogRepository(api),
-        catalogRepository: new HttpCatalogRepository(api),
+        logRepository: new HttpLogRepository(api, { onEntrySaved: () => catalogRepository.invalidate() }),
+        catalogRepository,
         syncCatalog: false
     });
 }

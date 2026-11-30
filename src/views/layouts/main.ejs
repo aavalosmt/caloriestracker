@@ -6,8 +6,34 @@
     <title>Calorie Tracker - Arquitectura Limpia</title>
     <!-- Tailwind CSS CDN para un diseño rápido y limpio -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        /* ---------- Carga: barra superior, skeletons y botones ocupados ---------- */
+        #nav-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100; overflow: hidden; opacity: 0; transition: opacity .15s; pointer-events: none; }
+        #nav-progress.active { opacity: 1; }
+        #nav-progress::before { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: #a5b4fc; animation: nav-progress 1.1s ease-in-out infinite; }
+        @keyframes nav-progress { from { left: -40%; } to { left: 100%; } }
+
+        .sk { position: relative; overflow: hidden; background: #e5e7eb; border-radius: 8px; }
+        .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: sk-shimmer 1.2s infinite; }
+        @keyframes sk-shimmer { to { transform: translateX(100%); } }
+        .sk-card { background: #fff; border: 1px solid #f3f4f6; border-radius: 12px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+        .sk-stack > * + * { margin-top: 12px; }
+        .sk-grid-2 { display: grid; gap: 24px; grid-template-columns: 1fr; }
+        .sk-grid-4 { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+        .sk-cal { display: grid; gap: 1px; grid-template-columns: repeat(7, 1fr); background: #f3f4f6; border-radius: 12px; overflow: hidden; }
+        .sk-cal > div { background: #fff; min-height: 110px; padding: 10px; }
+        @media (min-width: 768px) { .sk-grid-2 { grid-template-columns: 1fr 2fr; } .sk-grid-4 { grid-template-columns: repeat(4, 1fr); } }
+
+        main.is-busy { opacity: .55; pointer-events: none; transition: opacity .2s; }
+        .is-busy-row { opacity: .45; pointer-events: none; transition: opacity .2s; }
+        .btn-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 100; display: none; }
+        @media (prefers-reduced-motion: reduce) { .sk::after, #nav-progress::before, .btn-spinner { animation-duration: 3s; } }
+    </style>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+    <div id="nav-progress" role="progressbar" aria-label="Cargando"></div>
     <header class="bg-indigo-600 text-white shadow-md p-4">
         <div class="w-full flex justify-between items-center">
             <a href="/" class="text-xl font-bold tracking-wider">🍏 CalorieTracker</a>
@@ -28,5 +54,171 @@
     <footer class="bg-gray-100 border-t border-gray-200 text-center py-4 text-xs text-gray-500">
         Control Diario de Gasto Calórico &copy; 2026
     </footer>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Skeletons que se muestran mientras carga la siguiente página -->
+    <template id="skeleton-day">
+        <div class="sk-stack" aria-busy="true" aria-label="Cargando día">
+            <div class="sk" style="width:140px;height:14px"></div>
+            <div class="sk" style="width:280px;height:32px;margin-bottom:24px"></div>
+            <div class="sk-grid-2">
+                <div class="sk-card sk-stack">
+                    <div class="sk" style="width:60%;height:18px"></div>
+                    <div class="sk" style="height:36px"></div><div class="sk" style="height:36px"></div>
+                    <div class="sk" style="height:36px"></div><div class="sk" style="height:36px"></div>
+                </div>
+                <div class="sk-stack">
+                    <div class="sk-grid-4">
+                        <div class="sk-card"><div class="sk" style="height:48px"></div></div>
+                        <div class="sk-card"><div class="sk" style="height:48px"></div></div>
+                        <div class="sk-card"><div class="sk" style="height:48px"></div></div>
+                        <div class="sk-card"><div class="sk" style="height:48px"></div></div>
+                    </div>
+                    <div class="sk-card sk-stack">
+                        <div class="sk" style="width:40%;height:18px"></div>
+                        <div class="sk" style="height:40px"></div><div class="sk" style="height:40px"></div>
+                    </div>
+                    <div class="sk-card sk-stack">
+                        <div class="sk" style="width:30%;height:18px"></div>
+                        <div class="sk" style="height:44px"></div><div class="sk" style="height:44px"></div><div class="sk" style="height:44px"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="skeleton-calendar">
+        <div class="sk-stack" aria-busy="true" aria-label="Cargando calendario">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <div class="sk" style="width:220px;height:32px"></div>
+                <div class="sk" style="width:260px;height:40px"></div>
+            </div>
+            <div class="sk-cal">
+                <% for (let i = 0; i < 35; i++) { %><div><div class="sk" style="width:28px;height:14px;margin-bottom:12px"></div><div class="sk" style="height:12px;margin-bottom:6px"></div><div class="sk" style="width:70%;height:12px"></div></div><% } %>
+            </div>
+        </div>
+    </template>
+
+    <template id="skeleton-generic">
+        <div class="sk-stack" aria-busy="true" aria-label="Cargando">
+            <div class="sk" style="width:300px;height:32px;margin-bottom:16px"></div>
+            <div class="sk-card sk-stack"><div class="sk" style="height:18px"></div><div class="sk" style="height:18px"></div><div class="sk" style="width:60%;height:18px"></div></div>
+        </div>
+    </template>
+
+    <script>
+    // Indicadores de carga. Las páginas se arman en el servidor local, así que
+    // mientras llega la siguiente se muestra un skeleton (al navegar) o se atenúa
+    // la página y se marca el botón (al guardar). Para descargas se usa fetch.
+    (() => {
+        const main = document.querySelector('main');
+        const progress = document.getElementById('nav-progress');
+        const toast = document.getElementById('toast');
+        const SKELETON_DELAY = 120; // en modo local casi todo tarda menos: evita parpadeos
+        let skeletonTimer = null;
+
+        const skeletonFor = (url) => {
+            if (url.pathname.startsWith('/day/')) return 'skeleton-day';
+            if (url.pathname === '/') return 'skeleton-calendar';
+            return 'skeleton-generic';
+        };
+
+        const startNavigation = (url) => {
+            progress.classList.add('active');
+            clearTimeout(skeletonTimer);
+            skeletonTimer = setTimeout(() => {
+                const tpl = document.getElementById(skeletonFor(url));
+                main.replaceChildren(tpl.content.cloneNode(true));
+                window.scrollTo(0, 0);
+            }, SKELETON_DELAY);
+        };
+
+        const markBusy = (form, submitter) => {
+            progress.classList.add('active');
+            const row = form.closest('[data-busy-scope]') || form.closest('.divide-y > div');
+            if (form.matches('[action*="/log/delete/"]') && row) row.classList.add('is-busy-row');
+            else main.classList.add('is-busy');
+            // Se desactiva en el siguiente ciclo: así el valor del botón ya viaja en el formulario
+            setTimeout(() => {
+                form.querySelectorAll('button, [type=submit]').forEach(b => { b.disabled = true; });
+                const button = submitter || form.querySelector('[type=submit], button:not([type=button])');
+                if (button && button.tagName === 'BUTTON' && !button.dataset.label) {
+                    button.dataset.label = button.innerHTML;
+                    button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + (button.dataset.busyText || 'Guardando…');
+                }
+            }, 0);
+        };
+
+        const showToast = (text, ms = 3500) => {
+            toast.textContent = text;
+            toast.style.display = 'block';
+            clearTimeout(showToast.t);
+            showToast.t = setTimeout(() => { toast.style.display = 'none'; }, ms);
+        };
+
+        // Descarga un PDF con fetch para poder mostrar "Generando…" hasta que llegue
+        const download = async (form, submitter) => {
+            const url = new URL(form.action, location.href);
+            new FormData(form).forEach((value, key) => { if (value !== '') url.searchParams.set(key, value); });
+            const button = submitter || form.querySelector('[type=submit]');
+            const label = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Generando…';
+            progress.classList.add('active');
+            try {
+                const response = await fetch(url);
+                const type = response.headers.get('Content-Type') || '';
+                if (!response.ok || !type.includes('pdf')) {
+                    showToast(response.status === 503 ? 'Sin conexión con el servidor' : 'No se pudo generar el PDF');
+                    return;
+                }
+                const name = (response.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'reporte.pdf';
+                const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await response.blob()), download: name });
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+            } catch {
+                showToast('Sin conexión');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = label;
+                progress.classList.remove('active');
+            }
+        };
+
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (link.target && link.target !== '_self') return;
+            const url = new URL(link.href, location.href);
+            if (url.origin !== location.origin || url.pathname.startsWith('/export') || link.hasAttribute('download')) return;
+            if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+            startNavigation(url);
+        });
+
+        document.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return; // p. ej. el confirm() de borrar fue cancelado
+            const form = event.target;
+            const action = new URL(form.action || location.href, location.href);
+            if (form.hasAttribute('data-download') || action.pathname.startsWith('/export')) {
+                event.preventDefault();
+                download(form, event.submitter);
+                return;
+            }
+            if ((form.method || 'get').toLowerCase() === 'get') {
+                new FormData(form).forEach((value, key) => action.searchParams.set(key, value));
+                startNavigation(action);
+            } else {
+                markBusy(form, event.submitter);
+            }
+        });
+
+        // Al volver con el botón "atrás" el navegador puede restaurar la página congelada
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) location.reload();
+        });
+    })();
+    </script>
 </body>
 </html>
