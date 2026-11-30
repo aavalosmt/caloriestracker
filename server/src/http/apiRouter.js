@@ -6,7 +6,7 @@ import { FoodCatalogItem } from '../../../src/core/entities/FoodCatalogItem.js';
 import { createUserContext } from '../context.js';
 import { HttpError, notFound } from './errors.js';
 import { requireAuth, rateLimit } from './middleware.js';
-import { requireDate, requireId, isIsoDate, parseEntry, parseCatalogItem, parseMetrics, parseCredentials } from './validate.js';
+import { requireDate, requireId, isIsoDate, parseEntry, parseCatalogItem, parseMetrics, parseCredentials, parsePasswordChange } from './validate.js';
 import { serializeDay, serializeEntry, serializeCatalogItem, serializeMetrics } from './serializers.js';
 
 const MAX_RANGE_DAYS = 400;
@@ -69,6 +69,17 @@ export function createApiRouter({ pool, config }) {
 
     router.get('/auth/me', (req, res) => {
         res.json({ id: req.user.id, email: req.user.email });
+    });
+
+    // Cambia la contraseña e invalida los demás tokens; regresa uno nuevo
+    router.put('/auth/password', authLimiter, async (req, res) => {
+        const { currentPassword, newPassword } = parsePasswordChange(req.body);
+        if (!(await verifyPassword(currentPassword, req.user.passwordHash))) {
+            throw new HttpError(401, 'invalid_credentials', 'La contraseña actual no es correcta');
+        }
+
+        await users.updatePassword(req.user.id, await hashPassword(newPassword));
+        res.json(issueToken(req.user));
     });
 
     // Días

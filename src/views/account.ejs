@@ -1,0 +1,75 @@
+<div class="mb-4">
+    <a href="/" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">&larr; Volver al Calendario</a>
+</div>
+
+<h1 class="text-3xl font-bold text-gray-800 mb-6">Cuenta y conexión</h1>
+
+<% if (notice) { %>
+    <div id="notice" class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm"><%= notice %></div>
+<% } %>
+<% if (error) { %>
+    <div id="error" class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm"><%= error %></div>
+<% } %>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl">
+    <!-- Origen de los datos -->
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+        <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">¿De dónde vienen tus datos?</h2>
+        <p class="text-sm text-gray-600 mb-4">
+            Ahora: <strong id="mode"><%= connection.mode === 'remote' ? 'Servidor' : 'Esta computadora (local)' %></strong>
+            <% if (connection.mode === 'remote' && connection.loggedIn) { %>
+                como <strong><%= connection.email %></strong>
+            <% } %>
+        </p>
+        <form method="POST" action="/cuenta/modo" class="flex gap-3">
+            <button name="mode" value="remote" class="flex-1 rounded-lg p-2 text-sm font-medium cursor-pointer <%= connection.mode === 'remote' ? 'bg-indigo-600 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50' %>">Servidor</button>
+            <button name="mode" value="local" class="flex-1 rounded-lg p-2 text-sm font-medium cursor-pointer <%= connection.mode === 'local' ? 'bg-indigo-600 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50' %>">Local</button>
+        </form>
+        <p class="text-xs text-gray-400 mt-3">
+            El modo local usa la base de esta computadora y no se sincroniza con el servidor.
+        </p>
+    </div>
+
+    <!-- Sesión -->
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+        <% if (connection.loggedIn) { %>
+            <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Sesión</h2>
+            <p class="text-sm text-gray-600 mb-1">Conectado como <strong><%= connection.email %></strong></p>
+            <p class="text-xs text-gray-400 mb-4 break-all"><%= connection.apiBaseUrl %></p>
+            <form method="POST" action="/cuenta/salir">
+                <button class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg p-2 text-sm font-medium cursor-pointer">Cerrar sesión</button>
+            </form>
+        <% } else { %>
+            <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Iniciar sesión en el servidor</h2>
+            <form id="login-form" method="POST" action="/cuenta/entrar" class="flex flex-col gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Email:</label>
+                    <input type="email" name="email" required value="<%= form.email || connection.email || '' %>" class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Contraseña:</label>
+                    <input type="password" name="password" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <details class="text-xs text-gray-500">
+                    <summary class="cursor-pointer">Servidor</summary>
+                    <input type="url" name="apiBaseUrl" value="<%= form.apiBaseUrl || connection.apiBaseUrl || '' %>" class="mt-2 w-full border border-gray-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </details>
+                <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg p-2 text-sm font-medium cursor-pointer">Iniciar sesión</button>
+            </form>
+        <% } %>
+    </div>
+
+    <% if (connection.loggedIn) { %>
+        <!-- Cambiar contraseña -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Cambiar contraseña</h2>
+            <form id="password-form" method="POST" action="/cuenta/password" class="flex flex-col gap-3">
+                <input type="password" name="currentPassword" placeholder="Contraseña actual" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <input type="password" name="newPassword" placeholder="Nueva contraseña (mínimo 8)" minlength="8" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <input type="password" name="confirmPassword" placeholder="Confirma la nueva contraseña" minlength="8" required class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <button class="w-full bg-gray-800 hover:bg-gray-900 text-white rounded-lg p-2 text-sm font-medium cursor-pointer">Actualizar contraseña</button>
+            </form>
+            <p class="text-xs text-gray-400 mt-3">Al cambiarla se cierran las sesiones en otros dispositivos.</p>
+        </div>
+    <% } %>
+</div>

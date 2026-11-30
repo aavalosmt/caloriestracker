@@ -79,6 +79,7 @@ Todo salvo `health`, `auth/register` y `auth/login` requiere `Authorization: Bea
 | POST | `/auth/register` | `{ email, password }`; solo con `ALLOW_REGISTRATION=true` |
 | POST | `/auth/login` | `{ email, password }` → `{ token, expiresAt, user }`; 10 intentos / 15 min |
 | GET | `/auth/me` | Usuario del token |
+| PUT | `/auth/password` | `{ currentPassword, newPassword }` → token nuevo; invalida los tokens anteriores |
 | GET | `/days?from=&to=` | Días con datos en el rango (máx. 400 días) |
 | GET | `/days/history-range` | `{ startDate, endDate }` o 404 |
 | GET | `/days/:date` | Resumen del día (vacío si no hay datos) |

@@ -1,3 +1,4 @@
+import { respondError } from '../respondError.js';
 import { SERVING_UNITS, DEFAULT_UNIT } from '../../../core/entities/LogEntry.js';
 
 export class DayController {
@@ -7,7 +8,7 @@ export class DayController {
         this.manageCatalog = manageCatalog;
     }
 
-    renderDay = async (req, res) => {
+    renderDay = async (req, res, next) => {
         try {
             const { date } = req.params;
 
@@ -21,12 +22,11 @@ export class DayController {
                 servingUnits: SERVING_UNITS
             });
         } catch (error) {
-            console.error('Error en renderDay:', error);
-            res.status(500).send('Error al cargar los detalles del día');
+            return respondError(res, next, error, 'Error al cargar los detalles del día');
         }
     };
 
-    addLog = async (req, res) => {
+    addLog = async (req, res, next) => {
         try {
             const { date } = req.params;
 
@@ -37,12 +37,11 @@ export class DayController {
 
             res.redirect(`/day/${date}`);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al añadir el registro con macronutrientes');
+            return respondError(res, next, error, 'Error al añadir el registro con macronutrientes');
         }
     };
 
-    updateLog = async (req, res) => {
+    updateLog = async (req, res, next) => {
         try {
             const { date, id } = req.params;
 
@@ -53,23 +52,21 @@ export class DayController {
 
             res.redirect(`/day/${date}`);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al actualizar el registro');
+            return respondError(res, next, error, 'Error al actualizar el registro');
         }
     };
 
-    deleteLog = async (req, res) => {
+    deleteLog = async (req, res, next) => {
         try {
             const { date, id } = req.params;
             await this.manageLogEntry.delete(id);
             res.redirect(`/day/${date}`);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al eliminar el registro');
+            return respondError(res, next, error, 'Error al eliminar el registro');
         }
     };
 
-    saveMetrics = async (req, res) => {
+    saveMetrics = async (req, res, next) => {
         try {
             const { date } = req.params;
             const { weight, height, age, sex, activityLevel } = req.body;
@@ -84,8 +81,7 @@ export class DayController {
 
             res.redirect(`/day/${date}`);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al guardar las métricas físicas');
+            return respondError(res, next, error, 'Error al guardar las métricas físicas');
         }
     };
 }

@@ -1,3 +1,4 @@
+import { respondError } from '../respondError.js';
 import PDFDocument from 'pdfkit';
 
 export class ReportController {
@@ -7,7 +8,7 @@ export class ReportController {
         this.getPeriodReportData = getPeriodReportData;
     }
 
-    exportMonthly = async (req, res) => {
+    exportMonthly = async (req, res, next) => {
         try {
             const { month } = req.query;
             const [year, monthNum] = month.split('-').map(Number);
@@ -29,12 +30,11 @@ export class ReportController {
 
             this.generatePDFResponse(res, reportData);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al exportar el reporte mensual');
+            return respondError(res, next, error, 'Error al exportar el reporte mensual');
         }
     };
 
-    exportHistory = async (req, res) => {
+    exportHistory = async (req, res, next) => {
         try {
             const range = await this.logRepository.getFullHistoryRange();
 
@@ -58,12 +58,11 @@ export class ReportController {
 
             this.generatePDFResponse(res, reportData);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al exportar el historial completo');
+            return respondError(res, next, error, 'Error al exportar el historial completo');
         }
     };
 
-    exportWeekly = async (req, res) => {
+    exportWeekly = async (req, res, next) => {
         try {
             const { weekStart } = req.query;
             const start = new Date(`${weekStart}T12:00:00`);
@@ -85,12 +84,11 @@ export class ReportController {
 
             this.generatePDFResponse(res, reportData);
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al exportar el reporte semanal');
+            return respondError(res, next, error, 'Error al exportar el reporte semanal');
         }
     };
 
-    exportDaily = async (req, res) => {
+    exportDaily = async (req, res, next) => {
         try {
             const { date } = req.query;
             const { day, title, filename } = await this.getDailyReportData.execute(date);
@@ -191,8 +189,7 @@ export class ReportController {
 
             doc.end();
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error al generar PDF diario');
+            return respondError(res, next, error, 'Error al generar PDF diario');
         }
     };
 

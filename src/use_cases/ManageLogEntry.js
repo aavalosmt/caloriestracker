@@ -2,14 +2,23 @@ import { LogEntry } from '../core/entities/LogEntry.js';
 import { FoodCatalogItem } from '../core/entities/FoodCatalogItem.js';
 
 export class ManageLogEntry {
-    constructor(logRepository, catalogRepository) {
+    /**
+     * @param {{ syncCatalog?: boolean }} options  syncCatalog=false cuando el repositorio
+     *   de registros ya actualiza el catálogo por su cuenta (p. ej. la API remota)
+     */
+    constructor(logRepository, catalogRepository, { syncCatalog = true } = {}) {
         this.logRepository = logRepository;
         this.catalogRepository = catalogRepository;
+        this.syncCatalog = syncCatalog;
     }
 
     // Añade un registro al día y guarda (o actualiza) su porción base en el catálogo
     async add(entryData) {
         const entry = new LogEntry(validate(entryData));
+
+        if (!this.syncCatalog) {
+            return await this.logRepository.addEntry(entry);
+        }
 
         // 1. El catálogo guarda los valores POR PORCIÓN BASE de este alimento/ejercicio
         const catalogValues = {

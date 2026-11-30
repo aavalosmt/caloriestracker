@@ -12,8 +12,21 @@ export class PgUserRepository {
     }
 
     async findById(id) {
-        const { rows } = await this.pool.query('SELECT id, email FROM users WHERE id = $1', [id]);
-        return rows[0] || null;
+        const { rows } = await this.pool.query(
+            `SELECT id, email, password_hash,
+                    floor(extract(epoch FROM password_changed_at))::bigint AS "passwordChangedAt"
+             FROM users WHERE id = $1`,
+            [id]
+        );
+        if (!rows[0]) return null;
+        return { ...rows[0], passwordChangedAt: Number(rows[0].passwordChangedAt) };
+    }
+
+    async updatePassword(id, passwordHash) {
+        await this.pool.query(
+            'UPDATE users SET password_hash = $2, password_changed_at = now() WHERE id = $1',
+            [id, passwordHash]
+        );
     }
 
     // Lanza un error con code '23505' si el email ya existe

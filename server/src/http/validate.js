@@ -134,6 +134,19 @@ export function parseMetrics(input) {
     return metrics;
 }
 
+export function parsePasswordChange(input) {
+    const body = ensureObject(input);
+    const errors = [];
+    const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+    const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+    if (!currentPassword) errors.push('currentPassword es requerido');
+    if (newPassword.length < 8) errors.push('newPassword debe tener al menos 8 caracteres');
+    if (newPassword.length > 200) errors.push('newPassword es demasiado largo');
+    if (newPassword && newPassword === currentPassword) errors.push('newPassword debe ser distinto al actual');
+    fail(errors);
+    return { currentPassword, newPassword };
+}
+
 export function parseCredentials(input) {
     const body = ensureObject(input);
     const errors = [];

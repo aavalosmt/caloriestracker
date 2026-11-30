@@ -1,3 +1,4 @@
+import { respondError } from '../respondError.js';
 function buildCalendarWeeks({ year, monthNum, monthData }) {
     const firstDayIndex = new Date(year, monthNum - 1, 1).getDay();
     const totalDays = new Date(year, monthNum, 0).getDate();
@@ -54,7 +55,7 @@ export class CalendarController {
         this.getMonthSummary = getMonthSummary;
     }
 
-    renderCalendar = async (req, res) => {
+    renderCalendar = async (req, res, next) => {
         try {
             let { month } = req.query;
             
@@ -124,8 +125,7 @@ export class CalendarController {
                 monthOptions
             });
         } catch (error) {
-            console.error(error);
-            res.status(500).send('Error interno al cargar el calendario');
+            return respondError(res, next, error, 'Error interno al cargar el calendario');
         }
     };
 }

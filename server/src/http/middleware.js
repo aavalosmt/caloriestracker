@@ -18,9 +18,12 @@ export function requireAuth({ secret, users }) {
         if (!payload) throw new HttpError(401, 'unauthorized', 'Token inválido o expirado');
 
         const user = await users.findById(payload.sub);
-        if (!user) throw new HttpError(401, 'unauthorized', 'Token inválido o expirado');
+        // Un token emitido antes del último cambio de contraseña ya no sirve
+        if (!user || payload.iat < user.passwordChangedAt) {
+            throw new HttpError(401, 'unauthorized', 'Token inválido o expirado');
+        }
 
-        req.user = user;
+        req.user = { id: user.id, email: user.email, passwordHash: user.password_hash };
         next();
     };
 }

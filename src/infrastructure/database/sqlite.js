@@ -16,6 +16,9 @@ if (!fs.existsSync(userDataPath)) {
     fs.mkdirSync(userDataPath, { recursive: true });
 }
 
+// Carpeta donde viven la base local y los ajustes de la app
+export const dataDir = userDataPath;
+
 const dbPath = isDev
     ? path.join(userDataPath, 'dev-database.sqlite')
     : path.join(userDataPath, 'database.sqlite');

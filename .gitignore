@@ -4,3 +4,4 @@ dist/
 *.sqlite-journal
 .env
 _respaldo_antes_limpieza/
+calorias-settings.json

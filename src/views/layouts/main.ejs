@@ -11,7 +11,13 @@
     <header class="bg-indigo-600 text-white shadow-md p-4">
         <div class="w-full flex justify-between items-center">
             <a href="/" class="text-xl font-bold tracking-wider">🍏 CalorieTracker</a>
-            <span class="text-sm opacity-80">Clean Architecture + SQLite</span>
+            <a href="/cuenta" id="connection-badge" class="text-sm bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 transition-colors">
+                <% if (typeof connection !== 'undefined' && connection.mode === 'remote') { %>
+                    &#9729; Servidor<%= connection.loggedIn ? ' · ' + connection.email : ' · sin sesión' %>
+                <% } else { %>
+                    &#128187; Local
+                <% } %>
+            </a>
         </div>
     </header>
 
