@@ -95,4 +95,32 @@ export class DaySummary {
             .filter(log => log.type === 'ingest')
             .reduce((sum, log) => sum + log.fat, 0) * 10) / 10;
     }
+
+    /**
+     * Resumen de macros del día: gramos, kcal que aporta cada uno (4/4/9 kcal por g)
+     * y su porcentaje sobre las kcal de macros. Con peso registrado, proteína por kg.
+     */
+    getMacroSummary() {
+        const round1 = n => Math.round(n * 10) / 10;
+        const grams = {
+            protein: this.getTotalProtein(),
+            carbs: this.getTotalCarbs(),
+            fat: this.getTotalFat()
+        };
+        const kcal = {
+            protein: grams.protein * 4,
+            carbs: grams.carbs * 4,
+            fat: grams.fat * 9
+        };
+        const totalKcal = kcal.protein + kcal.carbs + kcal.fat;
+        const pct = value => (totalKcal ? Math.round((value / totalKcal) * 100) : 0);
+
+        return {
+            protein: { grams: grams.protein, kcal: Math.round(kcal.protein), pct: pct(kcal.protein) },
+            carbs: { grams: grams.carbs, kcal: Math.round(kcal.carbs), pct: pct(kcal.carbs) },
+            fat: { grams: grams.fat, kcal: Math.round(kcal.fat), pct: pct(kcal.fat) },
+            totalKcal: Math.round(totalKcal),
+            proteinPerKg: this.weight ? round1(grams.protein / this.weight) : null
+        };
+    }
 }

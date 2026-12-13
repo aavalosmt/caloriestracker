@@ -9,6 +9,10 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY src/core /app/src/core
 COPY src/use_cases /app/src/use_cases
+# Interfaz web: vistas y controladores compartidos con la app de escritorio
+COPY src/views /app/src/views
+COPY src/infrastructure/web /app/src/infrastructure/web
+COPY src/infrastructure/api /app/src/infrastructure/api
 COPY server/src ./src
 
 ENV NODE_ENV=production

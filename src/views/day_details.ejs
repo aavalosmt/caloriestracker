@@ -79,6 +79,59 @@
                 </div>
             <% } %>
         </div>
+
+        <!-- Tarjeta de Macronutrientes -->
+        <% const macros = day.getMacroSummary(); %>
+        <div id="macro-summary" class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h2 class="text-lg font-bold text-gray-700 mb-3 border-b pb-2">Macronutrientes</h2>
+            <% if (macros.totalKcal === 0) { %>
+                <p class="text-xs text-gray-400 italic text-center py-2">Aún no hay comidas con macros registradas.</p>
+            <% } else { %>
+                <div class="grid grid-cols-3 gap-2 text-center mb-4">
+                    <div class="rounded-lg bg-blue-50 p-2">
+                        <div class="text-xs font-semibold text-blue-700">Proteína</div>
+                        <div class="text-xl font-bold text-gray-800"><%= macros.protein.grams %><span class="text-xs font-medium text-gray-500"> g</span></div>
+                        <div class="text-[11px] text-gray-500"><%= macros.protein.kcal %> kcal</div>
+                    </div>
+                    <div class="rounded-lg bg-amber-50 p-2">
+                        <div class="text-xs font-semibold text-amber-700">Carbohidratos</div>
+                        <div class="text-xl font-bold text-gray-800"><%= macros.carbs.grams %><span class="text-xs font-medium text-gray-500"> g</span></div>
+                        <div class="text-[11px] text-gray-500"><%= macros.carbs.kcal %> kcal</div>
+                    </div>
+                    <div class="rounded-lg bg-red-50 p-2">
+                        <div class="text-xs font-semibold text-red-700">Grasas</div>
+                        <div class="text-xl font-bold text-gray-800"><%= macros.fat.grams %><span class="text-xs font-medium text-gray-500"> g</span></div>
+                        <div class="text-[11px] text-gray-500"><%= macros.fat.kcal %> kcal</div>
+                    </div>
+                </div>
+
+                <!-- Reparto de calorías por macro -->
+                <div class="flex h-3 w-full overflow-hidden rounded-full bg-gray-100" role="img"
+                     aria-label="Reparto de calorías: proteína <%= macros.protein.pct %>%, carbohidratos <%= macros.carbs.pct %>%, grasas <%= macros.fat.pct %>%">
+                    <div class="bg-blue-500" style="width: <%= macros.protein.pct %>%"></div>
+                    <div class="bg-amber-400" style="width: <%= macros.carbs.pct %>%"></div>
+                    <div class="bg-red-400" style="width: <%= macros.fat.pct %>%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-gray-500 mt-1">
+                    <span><span class="inline-block w-2 h-2 rounded-full bg-blue-500"></span> P <%= macros.protein.pct %>%</span>
+                    <span><span class="inline-block w-2 h-2 rounded-full bg-amber-400"></span> C <%= macros.carbs.pct %>%</span>
+                    <span><span class="inline-block w-2 h-2 rounded-full bg-red-400"></span> G <%= macros.fat.pct %>%</span>
+                </div>
+
+                <div class="flex flex-col gap-1 text-sm border-t mt-3 pt-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Kcal de macros:</span>
+                        <span class="font-semibold text-gray-800"><%= macros.totalKcal %> kcal</span>
+                    </div>
+                    <% if (macros.proteinPerKg !== null) { %>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">Proteína por kg:</span>
+                            <span class="font-semibold text-gray-800"><%= macros.proteinPerKg %> g/kg</span>
+                        </div>
+                    <% } %>
+                </div>
+            <% } %>
+        </div>
     </div>
 
     <!-- COLUMNA 2 & 3: Formularios y Lista de Registros -->

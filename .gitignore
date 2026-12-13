@@ -5,3 +5,5 @@ dist/
 .env
 _respaldo_antes_limpieza/
 calorias-settings.json
+# Exportaciones de datos personales (no subir al repo)
+calorias-*.json

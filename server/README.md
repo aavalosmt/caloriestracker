@@ -71,6 +71,19 @@ npm run migrate
 npm run dev
 ```
 
+## Interfaz web
+
+El mismo servicio sirve la interfaz de la app de escritorio en la raíz (`/`), y la API sigue en `/api/v1`:
+
+- `/login` inicia sesión; la sesión es una cookie `ct_session` (JWT, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS) que dura `JWT_TTL_DAYS`.
+- `/`, `/day/:date` y sus formularios usan los mismos controladores y vistas de `src/` (calendario, día con gramaje, métricas, macros), leyendo directo de PostgreSQL.
+- `/cuenta` cambia la contraseña (cierra las demás sesiones, también los tokens de la API) y cierra sesión.
+- Los POST de otro origen se rechazan (403) y el login comparte el límite de 10 intentos / 15 min.
+- Los reportes PDF todavía no están en la web (solo en la app de escritorio).
+- Tema claro / oscuro: sigue el sistema y el botón del encabezado lo fija (cookie `theme`).
+
+El `Dockerfile` copia `src/views`, `src/infrastructure/web` y `src/infrastructure/api` además de `src/core` y `src/use_cases`.
+
 ## Endpoints (`/api/v1`)
 
 Todo salvo `health`, `auth/register` y `auth/login` requiere `Authorization: Bearer <token>`.

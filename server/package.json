@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
+    "ejs": "^5.0.2",
     "express": "^5.1.0",
     "pg": "^8.13.0"
   }

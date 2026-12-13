@@ -5,6 +5,7 @@
         </h1>
 
         <div class="flex items-center gap-3">
+            <% if (typeof features === 'undefined' || features.pdf) { %>
             <button
                 type="button"
                 onclick="openExportModal()"
@@ -12,6 +13,7 @@
             >
                 Exportar PDF
             </button>
+            <% } %>
             <a href="/?month=<%= previousMonth %>" class="w-10 h-10 flex items-center justify-center rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">←</a>
 
             <form method="GET" action="/" class="flex items-center gap-2">
@@ -206,6 +208,22 @@
 <script>
     const calendarWeeks = <%- JSON.stringify(calendarWeeks.map(week => week.chart)) %>;
 
+    // Colores de las gráficas según el tema (claro / oscuro)
+    const chartTheme = (dark) => {
+        if (!window.Chart) return;
+        Chart.defaults.color = dark ? '#9ca6b7' : '#6b7280';
+        Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)';
+        Object.values(Chart.instances || {}).forEach(chart => {
+            Object.values(chart.options.scales || {}).forEach(scale => {
+                scale.ticks.color = Chart.defaults.color;
+                scale.grid.color = Chart.defaults.borderColor;
+            });
+            chart.update('none');
+        });
+    };
+    chartTheme(document.documentElement.classList.contains('dark'));
+    window.addEventListener('themechange', (event) => chartTheme(event.detail.dark));
+
     calendarWeeks.forEach((week, index) => {
         const ctx = document.getElementById(`weekChart-${index}`);
         if (!ctx) return;
@@ -225,7 +243,9 @@
                 datasets: [
                     {
                         label: 'Consumido',
-                        data: week.consumed
+                        data: week.consumed,
+                        backgroundColor: 'rgba(99, 102, 241, 0.65)',
+                        borderRadius: 3
                     },
                     {
                         label: 'Esperado',
@@ -233,7 +253,8 @@
                         type: 'line',
                         tension: 0,
                         pointRadius: 0,
-                        borderWidth: 2
+                        borderWidth: 2,
+                        borderColor: '#f59e0b'
                     }
                 ]
             },
@@ -287,4 +308,4 @@ function updateExportFields() {
     if (type === 'monthly') form.action = '/export/pdf/monthly';
     if (type === 'history') form.action = '/export/pdf/history';
 }
-</script>
+</script>
