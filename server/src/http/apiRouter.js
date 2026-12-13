@@ -1,4 +1,5 @@
 import express from 'express';
+import { checkRegistration } from '../auth/registration.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { signToken } from '../auth/jwt.js';
 import { PgUserRepository } from '../repositories/PgUserRepository.js';
@@ -40,9 +41,8 @@ export function createApiRouter({
     });
 
     router.post('/auth/register', authLimiter, async (req, res) => {
-        if (!config.allowRegistration) {
-            throw new HttpError(403, 'registration_closed', 'El registro de cuentas está cerrado');
-        }
+        const blocked = checkRegistration(config, req.body?.code);
+        if (blocked) throw new HttpError(blocked.status, blocked.code, blocked.message);
         const { email, password } = parseCredentials(req.body);
 
         try {

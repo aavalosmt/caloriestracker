@@ -3,6 +3,8 @@ import { CalendarController } from '../../../src/infrastructure/web/controllers/
 import { DayController } from '../../../src/infrastructure/web/controllers/DayController.js';
 import { PgUserRepository } from '../repositories/PgUserRepository.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
+import { checkRegistration, registrationNeedsCode } from '../auth/registration.js';
+import { parseCredentials } from '../http/validate.js';
 import { rateLimit } from '../http/middleware.js';
 import { createWebContainer, liveContainer, requestContext } from './container.js';
 import { setSessionCookie, clearSessionCookie, userFromSession } from './session.js';
@@ -77,7 +79,7 @@ export function createWebRouter({ pool, config }) {
 
     // ---------- Inicio de sesión ----------
     const renderLogin = (res, { status = 200, error = null, email = '' } = {}) =>
-        res.status(status).render('web_login', { error, email });
+        res.status(status).render('web_login', { error, email, registrationOpen: config.allowRegistration });
 
     router.get('/login', (req, res) => {
         if (req.webUser) return res.redirect('/');
@@ -100,6 +102,51 @@ export function createWebRouter({ pool, config }) {
         }
         setSessionCookie(req, res, user, config);
         res.redirect('/');
+    });
+
+    // ---------- Registro (solo con ALLOW_REGISTRATION=true) ----------
+    const renderRegister = (res, { status = 200, error = null, email = '' } = {}) =>
+        res.status(status).render('web_register', { error, email, needsCode: registrationNeedsCode(config) });
+
+    router.get('/registro', (req, res) => {
+        if (req.webUser) return res.redirect('/');
+        if (!config.allowRegistration) return res.redirect('/login');
+        renderRegister(res);
+    });
+
+    router.post('/registro', async (req, res) => {
+        if (!config.allowRegistration) return res.redirect('/login');
+        const body = req.body || {};
+        const email = typeof body.email === 'string' ? body.email.trim() : '';
+        try {
+            loginLimiter(req, res, () => {});
+        } catch {
+            return renderRegister(res, { status: 429, error: 'Demasiados intentos. Espera unos minutos.', email });
+        }
+
+        const blocked = checkRegistration(config, body.code);
+        if (blocked) return renderRegister(res, { status: blocked.status, error: blocked.message, email });
+
+        let credentials;
+        try {
+            credentials = parseCredentials({ email, password: body.password });
+        } catch (error) {
+            const message = (error.details || [error.message]).join('. ')
+                .replace('password debe', 'La contraseña debe').replace('email no es', 'El email no es');
+            return renderRegister(res, { status: 400, error: message, email });
+        }
+        if (body.password !== body.confirmPassword) {
+            return renderRegister(res, { status: 400, error: 'La contraseña y su confirmación no coinciden', email });
+        }
+
+        try {
+            const user = await users.create(credentials.email, await hashPassword(credentials.password));
+            setSessionCookie(req, res, user, config);
+            res.redirect('/');
+        } catch (error) {
+            if (error.code !== '23505') throw error;
+            renderRegister(res, { status: 409, error: 'Ya existe una cuenta con ese email. Inicia sesión.', email });
+        }
     });
 
     router.post('/logout', (req, res) => {

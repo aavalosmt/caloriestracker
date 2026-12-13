@@ -28,7 +28,8 @@ server/
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` en Railway | Conexión a PostgreSQL |
 | `JWT_SECRET` | 48+ caracteres aleatorios | Firma de los tokens |
 | `JWT_TTL_DAYS` | `30` | Duración de la sesión |
-| `ALLOW_REGISTRATION` | `false` | `true` para permitir `POST /auth/register` |
+| `ALLOW_REGISTRATION` | `false` | `true` para permitir el registro (web `/registro` y `POST /auth/register`) |
+| `REGISTRATION_CODE` | vacío | Opcional: código de invitación que pide el registro |
 | `GEMINI_API_KEY` | clave de Google AI Studio | Opcional; habilita `/days/:date/entries/from-text` (sin ella responde 503) |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Opcional; modelo de Gemini a usar |
 | `PORT` | la pone Railway | Puerto HTTP |
@@ -77,6 +78,7 @@ El mismo servicio sirve la interfaz de la app de escritorio en la raíz (`/`), y
 
 - `/login` inicia sesión; la sesión es una cookie `ct_session` (JWT, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS) que dura `JWT_TTL_DAYS`.
 - `/`, `/day/:date` y sus formularios usan los mismos controladores y vistas de `src/` (calendario, día con gramaje, métricas, macros), leyendo directo de PostgreSQL.
+- `/registro` crea una cuenta y entra directo; solo existe con `ALLOW_REGISTRATION=true`. Si defines `REGISTRATION_CODE`, el registro (web y `POST /auth/register` con `code`) pide ese código de invitación.
 - `/cuenta` cambia la contraseña (cierra las demás sesiones, también los tokens de la API) y cierra sesión.
 - Los POST de otro origen se rechazan (403) y el login comparte el límite de 10 intentos / 15 min.
 - Los reportes PDF todavía no están en la web (solo en la app de escritorio).

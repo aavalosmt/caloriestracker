@@ -4,6 +4,8 @@ export const config = {
     jwtSecret: process.env.JWT_SECRET,
     jwtTtlDays: Number(process.env.JWT_TTL_DAYS) || 30,
     allowRegistration: process.env.ALLOW_REGISTRATION === 'true',
+    // Opcional: código de invitación que se pide al registrarse (web y API)
+    registrationCode: (process.env.REGISTRATION_CODE || '').trim() || null,
     // Opcionales: sin GEMINI_API_KEY la API arranca y /entries/from-text responde 503
     geminiApiKey: process.env.GEMINI_API_KEY ?? '',
     geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash'

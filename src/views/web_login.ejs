@@ -18,5 +18,8 @@
             </div>
             <button data-busy-text="Entrando…" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg p-2 text-sm font-medium cursor-pointer">Iniciar sesión</button>
         </form>
+        <% if (registrationOpen) { %>
+            <p class="text-sm text-gray-500 mt-4 text-center">¿No tienes cuenta? <a href="/registro" class="text-indigo-600 hover:text-indigo-800 font-semibold">Crear cuenta</a></p>
+        <% } %>
     </div>
 </div>
