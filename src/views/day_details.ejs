@@ -211,8 +211,15 @@
                 </datalist>
             </div>
 
+            <!-- Alimento del catálogo: solo se capturan los gramos; los valores vienen del catálogo -->
+            <div id="catalog-summary" class="hidden sm:col-span-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm">
+                <div class="text-xs font-semibold text-indigo-700">Del catálogo</div>
+                <div id="catalog-summary-values" class="text-gray-700"></div>
+                <button type="button" id="catalog-edit" class="text-xs text-indigo-600 hover:text-indigo-800 underline cursor-pointer">Editar valores</button>
+            </div>
+
             <!-- Porción base: calorías y macros se capturan para esta cantidad (ej. 100 g) -->
-            <div>
+            <div class="catalog-lockable">
                 <label class="block text-xs font-semibold text-gray-500 mb-1">Porción base:</label>
                 <div class="flex gap-2">
                     <input
@@ -237,7 +244,7 @@
                 </div>
             </div>
 
-            <div>
+            <div class="catalog-lockable">
                 <label class="block text-xs font-semibold text-gray-500 mb-1">
                     Calorías <span class="serving-hint font-normal">(por porción)</span>:
                 </label>
@@ -253,8 +260,8 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-gray-500 mb-1">
-                    Cantidad consumida <span id="quantity-unit" class="font-normal">(porción)</span>:
+                <label for="quantity" class="block text-xs font-semibold text-gray-500 mb-1">
+                    <span id="quantity-label">Cantidad consumida</span><span id="quantity-unit" class="font-normal"> (porción)</span>:
                 </label>
                 <input
                     type="number"
@@ -269,7 +276,7 @@
             </div>
 
             <div class="flex items-center">
-                <span id="entry-preview" class="text-xs text-emerald-800 font-medium"></span>
+                <span id="entry-preview" class="text-sm text-emerald-800 font-semibold"></span>
             </div>
 
             <div id="macros-fields" class="sm:col-span-4 grid grid-cols-3 gap-4 transition-all duration-300">
@@ -469,18 +476,27 @@
     const macrosFields = document.getElementById('macros-fields');
     const quantityUnitLabel = document.getElementById('quantity-unit');
     const preview = document.getElementById('entry-preview');
+    const quantityLabel = document.getElementById('quantity-label');
+    const catalogSummary = document.getElementById('catalog-summary');
+    const catalogSummaryValues = document.getElementById('catalog-summary-values');
+    const catalogEdit = document.getElementById('catalog-edit');
+    const lockables = document.querySelectorAll('.catalog-lockable');
+    let lockedItem = null;   // artículo del catálogo cuyos valores se usan tal cual
+    let unlockedName = null; // el usuario pidió editar los valores de este artículo
 
     const round1 = (n) => Math.round(n * 10) / 10;
     const num = (input) => parseFloat(input?.value) || 0;
 
     // 1. Oculta los macros si se selecciona "Gasto (Ejercicio)"
     const toggleMacrosVisibility = () => {
-        if (typeInput.value === 'exercise') {
+        if (typeInput.value === 'exercise' || lockedItem) {
             macrosFields.style.display = 'none';
+        }
+        if (typeInput.value === 'exercise') {
             proteinInput.value = 0;
             carbsInput.value = 0;
             fatInput.value = 0;
-        } else {
+        } else if (!lockedItem) {
             macrosFields.style.display = 'grid'; // Mantiene el layout grid de Tailwind
         }
         updatePreview();
@@ -497,7 +513,12 @@
         document.querySelectorAll('.serving-hint').forEach(el => {
             el.textContent = `(${servingText()})`;
         });
-        quantityUnitLabel.textContent = `(${servingUnitInput.value})`;
+        const unit = servingUnitInput.value;
+        quantityLabel.textContent = unit === 'g' ? 'Gramos consumidos'
+            : unit === 'ml' ? 'Mililitros consumidos'
+            : unit === 'min' ? 'Minutos'
+            : 'Cantidad consumida';
+        quantityUnitLabel.textContent = ['g', 'ml', 'min'].includes(unit) ? '' : ` (${unit})`;
 
         const base = num(servingAmountInput);
         const qty = num(quantityInput);
@@ -514,13 +535,31 @@
               `C ${round1(num(carbsInput) * factor)}g · G ${round1(num(fatInput) * factor)}g`;
     };
 
-    // 3. Al elegir un alimento conocido, rellena su porción base y valores;
-    //    la cantidad arranca en la porción base para que solo cambies el gramaje
+    // 3. Al elegir un alimento del catálogo se usan sus valores tal cual y solo se
+    //    pide la cantidad (gramos); "Editar valores" vuelve a mostrar todos los campos
+    const setLocked = (item) => {
+        lockedItem = item;
+        lockables.forEach(el => el.classList.toggle('hidden', Boolean(item)));
+        catalogSummary.classList.toggle('hidden', !item);
+        if (item) {
+            const per = item.servingUnit === 'porción' && Number(item.servingAmount) === 1
+                ? 'por porción' : `por ${item.servingAmount} ${item.servingUnit}`;
+            catalogSummaryValues.textContent = item.type === 'exercise'
+                ? `${round1(item.calories)} kcal ${per}`
+                : `${round1(item.calories)} kcal · P ${round1(item.protein || 0)} · C ${round1(item.carbs || 0)} · G ${round1(item.fat || 0)} g ${per}`;
+        }
+        toggleMacrosVisibility();
+    };
+
     const fillCatalogData = () => {
-        const selected = catalog.find(item =>
-            item.name.trim().toLowerCase() === descriptionInput.value.trim().toLowerCase()
-        );
-        if (!selected) return;
+        const name = descriptionInput.value.trim().toLowerCase();
+        const selected = catalog.find(item => item.name.trim().toLowerCase() === name);
+        if (!selected) {
+            unlockedName = null;
+            if (lockedItem) setLocked(null);
+            return;
+        }
+        if (selected === lockedItem || (unlockedName === name)) return;
 
         typeInput.value = selected.type;
         servingAmountInput.value = selected.servingAmount || 1;
@@ -531,8 +570,16 @@
         fatInput.value = selected.fat || 0;
         quantityInput.value = selected.servingAmount || 1;
 
-        toggleMacrosVisibility();
+        setLocked(selected);
+        quantityInput.focus();
+        quantityInput.select();
     };
+
+    catalogEdit.addEventListener('click', () => {
+        unlockedName = descriptionInput.value.trim().toLowerCase();
+        setLocked(null);
+        caloriesInput.focus();
+    });
 
     descriptionInput.addEventListener('input', fillCatalogData);
     descriptionInput.addEventListener('change', fillCatalogData);
@@ -619,6 +666,8 @@
         try {
             const parsed = parseNutritionJson(jsonPasteInput.value);
 
+            unlockedName = parsed.description.trim().toLowerCase();
+            setLocked(null);
             descriptionInput.value = parsed.description;
             caloriesInput.value = parsed.calories;
             typeInput.value = parsed.type;
