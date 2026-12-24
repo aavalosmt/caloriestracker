@@ -1,0 +1,132 @@
+<div class="mb-4">
+    <a href="/" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">&larr; Volver al Calendario</a>
+</div>
+
+<h1 class="text-3xl font-bold text-gray-800 mb-2">Normalizar catálogo</h1>
+<p class="text-sm text-gray-600 mb-5 max-w-3xl">
+    Une los artículos que traen el gramaje en el nombre (por ejemplo "Milanesa 120g" y "Milanesa 100g") en uno solo con sus valores
+    por porción base. Tus registros anteriores pasan a gramos con sus propios valores, así que <strong>ningún total diario cambia</strong>.
+    Si dos grupos deben ser el mismo alimento, ponles el mismo nombre.
+</p>
+
+<% if (result) { %>
+    <div id="notice" class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm max-w-3xl">
+        Listo: <%= result.groups %> grupo(s) unificados, <%= result.itemsRemoved %> artículo(s) repetidos eliminados y
+        <%= result.entriesConverted %> registro(s) convertidos a gramos.
+        <% if (result.skipped) { %> <%= result.skipped %> grupo(s) no se aplicaron por un conflicto de nombre o valores inválidos.<% } %>
+    </div>
+<% } %>
+<% if (error) { %>
+    <div id="error" class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm max-w-3xl">No se aplicó nada: <%= error %></div>
+<% } %>
+
+<% if (groups.length === 0) { %>
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 max-w-3xl text-sm text-gray-600">
+        No hay artículos con gramaje en el nombre por unificar. Los platillos con varios ingredientes (por ejemplo "Enchiladas (125g pollo, 20g queso)") se dejan como están.
+    </div>
+<% } else { %>
+    <% const totalVariants = groups.reduce((s, g) => s + g.variants.length, 0); const totalEntries = groups.reduce((s, g) => s + g.entries, 0); %>
+    <form id="normalize-form" method="POST" action="/catalogo/normalizar" data-busy-scope>
+        <input type="hidden" name="n" value="<%= groups.length %>">
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 max-w-5xl">
+            <p class="text-sm text-gray-600">
+                <strong><%= totalVariants %></strong> artículos → <strong><%= groups.length %></strong> ·
+                <strong><%= totalEntries %></strong> registros se convertirán a gramos
+            </p>
+            <div class="flex gap-2 text-sm">
+                <button type="button" data-select="all" class="border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg px-3 py-1.5 cursor-pointer">Marcar todos</button>
+                <button type="button" data-select="none" class="border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg px-3 py-1.5 cursor-pointer">Desmarcar todos</button>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3 max-w-5xl">
+            <% groups.forEach((g, i) => { %>
+                <div class="group-card bg-white p-4 rounded-xl shadow-sm border border-gray-100" data-key="<%= g.key %>">
+                    <input type="hidden" name="key_<%= i %>" value="<%= g.key %>">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <label class="flex items-center gap-2 pb-2">
+                            <input type="checkbox" name="apply_<%= i %>" <%= g.warning ? '' : 'checked' %> class="w-4 h-4 accent-indigo-600" aria-label="Aplicar <%= g.name %>">
+                        </label>
+                        <div class="flex-1 min-w-[240px]">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Nombre unificado <span class="font-normal">(<%= g.variants.length %> variante<%= g.variants.length === 1 ? '' : 's' %>, <%= g.entries %> registro<%= g.entries === 1 ? '' : 's' %><%= g.type === 'exercise' ? ', ejercicio' : '' %>)</span></label>
+                            <input name="name_<%= i %>" value="<%= g.name %>" required maxlength="200" class="w-full border border-gray-300 rounded-lg p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="w-24">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Por (<%= g.unit %>)</label>
+                            <input type="number" name="base_<%= i %>" value="<%= g.base %>" min="1" max="1000" step="any" required class="w-full border border-gray-300 rounded-lg p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="w-24">
+                            <label class="block text-xs font-semibold text-gray-500 mb-1">Kcal</label>
+                            <input type="number" name="calories_<%= i %>" value="<%= g.values.calories %>" min="0" step="any" required class="w-full border border-gray-300 rounded-lg p-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="w-20">
+                            <label class="block text-xs font-semibold text-blue-600 mb-1">Prot.</label>
+                            <input type="number" name="protein_<%= i %>" value="<%= g.values.protein %>" min="0" step="any" class="w-full border border-blue-200 rounded-lg p-2 text-sm bg-blue-50/30 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div class="w-20">
+                            <label class="block text-xs font-semibold text-amber-600 mb-1">Carbs</label>
+                            <input type="number" name="carbs_<%= i %>" value="<%= g.values.carbs %>" min="0" step="any" class="w-full border border-amber-200 rounded-lg p-2 text-sm bg-amber-50/30 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        </div>
+                        <div class="w-20">
+                            <label class="block text-xs font-semibold text-red-600 mb-1">Grasa</label>
+                            <input type="number" name="fat_<%= i %>" value="<%= g.values.fat %>" min="0" step="any" class="w-full border border-red-200 rounded-lg p-2 text-sm bg-red-50/30 focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <% if (g.note) { %>
+                        <p class="mt-2 text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">ℹ️ <%= g.note %></p>
+                    <% } %>
+                    <% if (g.warning) { %>
+                        <p class="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">⚠️ <%= g.warning %> Este grupo quedó desmarcado.</p>
+                    <% } %>
+
+                    <details class="mt-2">
+                        <summary class="text-xs text-gray-500 cursor-pointer select-none">Ver variantes (valores por <%= g.base %> <%= g.unit %>)</summary>
+                        <table class="mt-2 w-full text-xs">
+                            <thead class="text-gray-500">
+                                <tr><th class="text-left font-semibold py-1">Artículo actual</th><th class="text-right font-semibold">Cantidad</th><th class="text-right font-semibold">Kcal</th><th class="text-right font-semibold">P</th><th class="text-right font-semibold">C</th><th class="text-right font-semibold">G</th><th class="text-right font-semibold">Registros</th></tr>
+                            </thead>
+                            <tbody class="text-gray-700">
+                                <% g.variants.forEach(v => { %>
+                                    <tr class="border-t border-gray-100">
+                                        <td class="py-1 pr-2"><%= v.name %></td>
+                                        <td class="text-right"><%= v.amount %> <%= g.unit %></td>
+                                        <td class="text-right"><%= v.perBase.calories %></td>
+                                        <td class="text-right"><%= v.perBase.protein %></td>
+                                        <td class="text-right"><%= v.perBase.carbs %></td>
+                                        <td class="text-right"><%= v.perBase.fat %></td>
+                                        <td class="text-right"><%= v.entries %></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </details>
+                </div>
+            <% }) %>
+        </div>
+
+        <div class="sticky bottom-0 mt-4 py-3 bg-gray-50 max-w-5xl flex items-center justify-between gap-3 border-t border-gray-200">
+            <span id="selected-count" class="text-sm text-gray-600"></span>
+            <button type="submit" data-busy-text="Aplicando…" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-5 py-2 text-sm font-medium cursor-pointer">Aplicar seleccionados</button>
+        </div>
+    </form>
+
+    <script>
+        (() => {
+            const boxes = [...document.querySelectorAll('#normalize-form input[type=checkbox]')];
+            const counter = document.getElementById('selected-count');
+            const update = () => { counter.textContent = `${boxes.filter(b => b.checked).length} de ${boxes.length} grupos seleccionados`; };
+            document.querySelectorAll('[data-select]').forEach(button => button.addEventListener('click', () => {
+                boxes.forEach(b => { b.checked = button.dataset.select === 'all'; });
+                update();
+            }));
+            boxes.forEach(b => b.addEventListener('change', update));
+            update();
+            document.getElementById('normalize-form').addEventListener('submit', (event) => {
+                const n = boxes.filter(b => b.checked).length;
+                if (!n || !confirm(`¿Unificar ${n} grupo(s)? Tus totales diarios no cambian, pero los artículos repetidos se eliminan.`)) event.preventDefault();
+            });
+        })();
+    </script>
+<% } %>

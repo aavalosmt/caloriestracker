@@ -107,6 +107,9 @@
         <div class="w-full flex justify-between items-center">
             <a href="/" class="text-xl font-bold tracking-wider">🍏 CalorieTracker</a>
             <div class="flex items-center gap-2">
+            <% if (typeof connection !== 'undefined' && connection.mode === 'web' && connection.loggedIn) { %>
+                <a href="/catalogo/normalizar" class="text-sm bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 transition-colors">&#128218; Catálogo</a>
+            <% } %>
             <button type="button" id="theme-toggle" class="text-sm bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 transition-colors cursor-pointer" aria-label="Cambiar tema">
                 <span id="theme-label">Tema</span>
             </button>
@@ -324,4 +327,4 @@
     })();
     </script>
 </body>
-</html>
+</html>

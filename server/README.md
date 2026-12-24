@@ -83,6 +83,7 @@ El mismo servicio sirve la interfaz de la app de escritorio en la raíz (`/`), y
 - Los POST de otro origen se rechazan (403) y el login comparte el límite de 10 intentos / 15 min.
 - Los reportes PDF todavía no están en la web (solo en la app de escritorio).
 - Tema claro / oscuro: sigue el sistema y el botón del encabezado lo fija (cookie `theme`).
+- `/catalogo/normalizar` (botón **Catálogo**) une los artículos que traen el gramaje en el nombre ("Milanesa 120g", "Milanesa 100g"…) en uno por 100 g / 100 ml con la mediana de sus valores (editables). Los registros anteriores pasan a gramos con sus propios valores y todo corre en una transacción que verifica que ningún total diario cambie (si cambia, no se aplica nada). Los platillos con varios ingredientes no se tocan.
 
 El `Dockerfile` copia `src/views`, `src/infrastructure/web` y `src/infrastructure/api` además de `src/core` y `src/use_cases`.
 
@@ -109,5 +110,7 @@ Todo salvo `health`, `auth/register` y `auth/login` requiere `Authorization: Bea
 | GET | `/catalog?q=` | Catálogo, filtro opcional por nombre |
 | PUT | `/catalog/:id` | `{ name, type, calories, protein, carbs, fat, servingAmount, servingUnit }` |
 | DELETE | `/catalog/:id` | 204 |
+| GET | `/catalog/normalization` | `{ groups: [{ key, name, type, unit, base, values, warning?, note?, entries, variants }] }`: artículos repetidos por gramaje |
+| POST | `/catalog/normalization` | `{ groups: [{ key, name, base, calories, protein, carbs, fat }] }` → `{ groups, itemsRemoved, entriesConverted, skipped }`; mismo `name` en dos grupos los une |
 
 Calorías y macros van **por porción base** (`servingAmount` + `servingUnit`: `g`, `ml`, `pieza`, `porción`, `min`); `quantity` es lo consumido en esa unidad. Errores: `{ error: { code, message, details? } }`.

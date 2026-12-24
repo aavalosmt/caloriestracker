@@ -7,6 +7,7 @@ import { checkRegistration, registrationNeedsCode } from '../auth/registration.j
 import { parseCredentials } from '../http/validate.js';
 import { rateLimit } from '../http/middleware.js';
 import { createWebContainer, liveContainer, requestContext } from './container.js';
+import { CatalogNormalizer } from '../catalog/CatalogNormalizer.js';
 import { setSessionCookie, clearSessionCookie, userFromSession } from './session.js';
 
 // CSP de las páginas: scripts propios en línea + Tailwind y Chart.js desde jsDelivr
@@ -189,6 +190,46 @@ export function createWebRouter({ pool, config }) {
         await users.updatePassword(req.webUser.id, await hashPassword(newPassword));
         setSessionCookie(req, res, req.webUser, config); // las demás sesiones quedan cerradas
         res.redirect('/cuenta?aviso=password');
+    });
+
+    // ---------- Normalizar catálogo (unificar "Milanesa 120g", "Milanesa 100g"...) ----------
+    const normalizer = new CatalogNormalizer(pool);
+
+    router.get('/catalogo/normalizar', async (req, res) => {
+        const groups = await normalizer.plan(req.webUser.id);
+        const result = req.query.hecho ? {
+            groups: Number(req.query.g) || 0,
+            itemsRemoved: Number(req.query.a) || 0,
+            entriesConverted: Number(req.query.r) || 0,
+            skipped: Number(req.query.s) || 0
+        } : null;
+        res.render('catalog_normalize', { groups, result, error: null });
+    });
+
+    router.post('/catalogo/normalizar', async (req, res) => {
+        const body = req.body || {};
+        const count = Math.min(Number(body.n) || 0, 2000);
+        const decisions = [];
+        for (let i = 0; i < count; i++) {
+            if (body[`apply_${i}`] !== 'on') continue;
+            decisions.push({
+                key: String(body[`key_${i}`] || ''),
+                name: body[`name_${i}`],
+                base: body[`base_${i}`],
+                calories: body[`calories_${i}`],
+                protein: body[`protein_${i}`],
+                carbs: body[`carbs_${i}`],
+                fat: body[`fat_${i}`]
+            });
+        }
+        try {
+            const r = await normalizer.apply(req.webUser.id, decisions);
+            res.redirect(`/catalogo/normalizar?hecho=1&g=${r.groups}&a=${r.itemsRemoved}&r=${r.entriesConverted}&s=${r.skipped.length}`);
+        } catch (error) {
+            console.error('Normalizar catálogo:', error);
+            const groups = await normalizer.plan(req.webUser.id);
+            res.status(500).render('catalog_normalize', { groups, result: null, error: error.message });
+        }
     });
 
     // ---------- Calendario y día (controladores de la app de escritorio) ----------

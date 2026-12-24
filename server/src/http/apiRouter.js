@@ -8,6 +8,7 @@ import { createUserContext } from '../context.js';
 import { HttpError, notFound } from './errors.js';
 import { requireAuth, rateLimit } from './middleware.js';
 import { requireDate, requireId, isIsoDate, parseEntry, parseCatalogItem, parseMetrics, parseCredentials, parsePasswordChange } from './validate.js';
+import { CatalogNormalizer } from '../catalog/CatalogNormalizer.js';
 import { createNutritionAgent } from '../ai/nutritionAgent.js';
 import { handleEntriesFromText } from './fromText.js';
 import { serializeDay, serializeEntry, serializeCatalogItem, serializeMetrics } from './serializers.js';
@@ -156,6 +157,25 @@ export function createApiRouter({
         const search = typeof req.query.q === 'string' ? req.query.q : '';
         const items = await req.ctx.catalogRepository.getAll(search);
         res.json(items.map(serializeCatalogItem));
+    });
+
+    // Normalización: unir "Milanesa 120g", "Milanesa 100g"... en un artículo por 100 g / 100 ml
+    const normalizer = new CatalogNormalizer(pool);
+
+    router.get('/catalog/normalization', async (req, res) => {
+        res.json({ groups: await normalizer.plan(req.user.id) });
+    });
+
+    router.post('/catalog/normalization', async (req, res) => {
+        const groups = req.body?.groups;
+        if (!Array.isArray(groups) || groups.length === 0 || groups.length > 2000) {
+            throw new HttpError(400, 'validation_error', 'groups debe ser una lista con al menos un grupo');
+        }
+        const decisions = groups.map(g => ({
+            key: String(g?.key ?? ''), name: g?.name, base: g?.base,
+            calories: g?.calories, protein: g?.protein ?? 0, carbs: g?.carbs ?? 0, fat: g?.fat ?? 0
+        }));
+        res.json(await normalizer.apply(req.user.id, decisions));
     });
 
     router.put('/catalog/:id', async (req, res) => {
